@@ -6,12 +6,12 @@ abstract final class AppColors {
   // Artistic Earthy Palette
   static const background = Color(0xFFFCF0DE); // App's Beige/Cream Background
   static const surface = Color(0xFFFFFFFF);
-  static const primary = Color(0xFF6B7E43); // Sage Green
-  static const primaryDark = Color(0xFF3E4B25);
+  static const primary = Color(0xFFEF7790); // Solid Pink
+  static const primaryDark = Color(0xFFCC5F73);
   static const accent = Color(0xFFCD7B4E); // Terracotta
   static const accentLight = Color(0xFFE7AD8B);
-  static const text = Color(0xFF2D3128); // Deep Charcoal Green
-  static const mutedText = Color(0xFF8A8F82);
+  static const text = Color(0xFF3D000E); // Deep Maroon
+  static const mutedText = Color(0xFF64333E);
   static const outline = Color(0xFFEAE7DC);
 
   // New "Baked" colors from references
