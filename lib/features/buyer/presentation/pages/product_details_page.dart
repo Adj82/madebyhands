@@ -209,24 +209,15 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                       IconButton(
                         tooltip: _isSaved ? 'Remove from saved' : 'Save item',
                         visualDensity: VisualDensity.compact,
-                        onPressed: widget.isFavoriteUpdating
-                            ? null
-                            : () {
-                                widget.onSave();
-                                setState(() => _isSaved = !_isSaved);
-                              },
-                        icon: widget.isFavoriteUpdating
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Icon(
-                                _isSaved
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                              ),
+                        onPressed: () {
+                          setState(() => _isSaved = !_isSaved);
+                          widget.onSave();
+                        },
+                        icon: Icon(
+                          _isSaved
+                              ? Icons.favorite
+                              : Icons.favorite_border,
+                        ),
                         color: BuyerColors.maroon,
                       ),
                       Builder(

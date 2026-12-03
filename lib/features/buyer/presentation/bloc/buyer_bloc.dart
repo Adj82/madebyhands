@@ -207,7 +207,6 @@ class BuyerBloc extends Bloc<BuyerEvent, BuyerState> {
     BuyerToggleFavorite event,
     Emitter<BuyerState> emit,
   ) async {
-    if (state.pendingFavoriteIds.contains(event.product.id)) return;
     final isFavorite = state.favoriteIds.contains(event.product.id);
     final updatedFavorites = {...state.favoriteIds};
     isFavorite
