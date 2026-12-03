@@ -51,19 +51,12 @@ class ProductCard extends StatelessWidget {
                       right: 8,
                       child: IconButton.filledTonal(
                         tooltip: isSaved ? 'Remove from saved' : 'Save item',
-                        onPressed: isUpdating ? null : onSave,
-                        icon: isUpdating
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Icon(
-                                isSaved
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                              ),
+                        onPressed: onSave,
+                        icon: Icon(
+                          isSaved
+                              ? Icons.favorite
+                              : Icons.favorite_border,
+                        ),
                         style: IconButton.styleFrom(
                           backgroundColor: BuyerColors.card.withValues(
                             alpha: 0.92,

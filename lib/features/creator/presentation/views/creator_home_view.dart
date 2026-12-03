@@ -381,27 +381,18 @@ class _PortfolioBannerState extends State<_PortfolioBanner> {
                     CircleAvatar(
                       radius: 15,
                       backgroundColor: Colors.transparent,
-                      child: _isUploading
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Color(0xFF8B261D),
-                              ),
-                            )
-                          : IconButton(
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
-                              icon: const Icon(
-                                Icons.camera_alt_outlined,
-                                size: 18,
-                                color: Color(0xFF8B261D),
-                              ),
-                              onPressed: _isUploading
-                                  ? null
-                                  : () => _changeBannerImage(context),
-                            ),
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: const Icon(
+                          Icons.camera_alt_outlined,
+                          size: 18,
+                          color: Color(0xFF8B261D),
+                        ),
+                        onPressed: _isUploading
+                            ? null
+                            : () => _changeBannerImage(context),
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Builder(
