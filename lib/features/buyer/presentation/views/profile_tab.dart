@@ -11,6 +11,8 @@ class ProfileTab extends StatelessWidget {
   final VoidCallback onAddresses;
   final VoidCallback onSupport;
   final VoidCallback onAccount;
+  final VoidCallback onCreatorMode;
+  final bool hasCompletedCreatorProfile;
   final VoidCallback onLogout;
 
   const ProfileTab({
@@ -20,6 +22,8 @@ class ProfileTab extends StatelessWidget {
     required this.onAddresses,
     required this.onSupport,
     required this.onAccount,
+    required this.onCreatorMode,
+    required this.hasCompletedCreatorProfile,
     required this.onLogout,
   });
 
@@ -141,6 +145,21 @@ class ProfileTab extends StatelessWidget {
             subtitle: 'Our mission, terms & privacy policy',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const AboutMadeByHandsPage()),
+            ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: onCreatorMode,
+            icon: Icon(
+              hasCompletedCreatorProfile
+                  ? Icons.swap_horiz_rounded
+                  : Icons.storefront_outlined,
+              size: 18,
+            ),
+            label: Text(
+              hasCompletedCreatorProfile
+                  ? 'Switch accounts'
+                  : 'Make a creator account',
             ),
           ),
           const SizedBox(height: 8),

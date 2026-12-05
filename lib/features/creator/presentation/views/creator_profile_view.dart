@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:madebyhands/features/auth/presentation/widgets/account_switch_confirmation.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_profile.dart';
 import 'package:madebyhands/features/creator/presentation/pages/creator_onboarding_page.dart';
 import 'package:madebyhands/features/creator/presentation/pages/creator_verification_page.dart';
@@ -13,7 +14,11 @@ class CreatorProfileView extends StatefulWidget {
   final CreatorProfile profile;
   final UserEntity user;
 
-  const CreatorProfileView({super.key, required this.profile, required this.user});
+  const CreatorProfileView({
+    super.key,
+    required this.profile,
+    required this.user,
+  });
 
   @override
   State<CreatorProfileView> createState() => _CreatorProfileViewState();
@@ -22,6 +27,25 @@ class CreatorProfileView extends StatefulWidget {
 class _CreatorProfileViewState extends State<CreatorProfileView> {
   void _push(Widget page) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+  Future<void> _switchToBuyer() async {
+    final confirmed = await confirmAccountSwitch(
+      context,
+      targetSide: 'buyer',
+      confirmColor: const Color(0xFF8B261D),
+      isCreatingAccount: !widget.user.hasBuyerRole,
+    );
+    if (!confirmed || !mounted) return;
+    context.read<AuthBloc>().add(
+      AuthSignUpWithRoleRequested(
+        uid: widget.user.uid,
+        email: widget.user.email,
+        name: widget.user.name,
+        phone: widget.user.phone,
+        role: 'buyer',
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +59,7 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
         _buildActionItem(
           icon: Icons.edit_outlined,
           title: 'Edit creator profile',
-          subtitle: 'Update bio, craft category, story, links and portfolio',
+          subtitle: 'Update bio, craft category, story, links and banner',
           onTap: () => _push(
             CreatorOnboardingPage(user: widget.user, existingProfile: profile),
           ),
@@ -68,19 +92,47 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
         _buildActionItem(
           icon: Icons.delete_forever_outlined,
           title: 'Delete account',
-          subtitle: 'Permanently delete your creator account, products and studio data',
+          subtitle:
+              'Permanently delete your creator account, products and studio data',
           badgeColor: Colors.red,
           onTap: () => _confirmAccountDeletion(profile),
         ),
         const SizedBox(height: 30),
+        ElevatedButton.icon(
+          onPressed: _switchToBuyer,
+          icon: Icon(
+            widget.user.hasBuyerRole
+                ? Icons.swap_horiz_rounded
+                : Icons.shopping_bag_outlined,
+          ),
+          label: Text(
+            widget.user.hasBuyerRole
+                ? 'Switch accounts'
+                : 'Make a buyer account',
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF8B261D),
+            foregroundColor: Colors.white,
+            minimumSize: const Size(double.infinity, 52),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: () => context.read<AuthBloc>().add(AuthLogoutRequested()),
           icon: const Icon(Icons.logout, color: Color(0xFF8B261D)),
-          label: const Text('Log out', style: TextStyle(color: Color(0xFF8B261D))),
+          label: const Text(
+            'Log out',
+            style: TextStyle(color: Color(0xFF8B261D)),
+          ),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: Color(0xFF8B261D)),
             minimumSize: const Size(double.infinity, 52),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
           ),
         ),
         const SizedBox(height: 20),
@@ -124,7 +176,7 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
             Text(
               profile.location,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: const Color(0xFF8A8F82), fontSize: 13),
+              style: const TextStyle(color: Color(0xFF8A8F82), fontSize: 13),
             ),
           ],
           const SizedBox(height: 6),
@@ -162,7 +214,7 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
         ),
         subtitle: Text(
           subtitle,
-          style: const TextStyle(fontSize: 12, color: const Color(0xFF8A8F82)),
+          style: const TextStyle(fontSize: 12, color: Color(0xFF8A8F82)),
         ),
         trailing: const Icon(
           Icons.chevron_right,
@@ -269,7 +321,11 @@ class _VerificationBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: color,
+        ),
       ),
     );
   }

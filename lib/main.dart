@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:madebyhands/core/services/notification_messaging_service.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_bloc.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_cubit.dart';
@@ -11,13 +13,17 @@ import 'package:madebyhands/features/auth/presentation/pages/role_selection_page
 import 'package:madebyhands/features/auth/presentation/pages/welcome_screen.dart';
 import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_dashboard_page.dart';
+import 'package:madebyhands/features/buyer/presentation/pages/buyer_notifications_page.dart';
 import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
 import 'package:madebyhands/features/creator/presentation/pages/creator_flow_wrapper.dart';
+import 'package:madebyhands/features/creator/presentation/pages/creator_notifications_page.dart';
 import 'package:madebyhands/init_dependencies.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(defaultSystemUiOverlayStyle);
   await initDependencies();
+  await NotificationMessagingService.initializeSystem();
   runApp(
     MultiBlocProvider(
       providers: [
@@ -101,8 +107,58 @@ class _MyAppState extends State<MyApp> {
   }
 
   Widget _homeFor(BuildContext context, UserEntity user) {
-    if (user.isSuspended) return const _SuspendedScreen();
-    if (user.isAdminOrManager) return AdminDashboardPage(key: ValueKey(user.uid));
+    NotificationMessagingService.instance.initialize(
+      userId: user.uid,
+      role: user.role,
+      onNotificationTap: (data) {
+        final category = data['category'] as String?;
+        if (user.isAdminOrManager) {
+          int? section;
+          if (category == 'creator_verification' ||
+              category == 'verification') {
+            section = 1;
+          } else if (category == 'product_approval' ||
+              category == 'product' ||
+              category == 'product_submission') {
+            section = 2;
+          } else if (category == 'order_rejected' || category == 'order') {
+            section = 4;
+          } else if (category == 'support_ticket' ||
+              category == 'support' ||
+              category == 'support_reply' ||
+              category == 'support_resolved') {
+            section = 6;
+          }
+          if (section != null) {
+            context.read<AdminCubit>().changePage(section);
+          }
+        } else if (user.isCreator) {
+          _navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (_) => CreatorNotificationsPage(creatorUid: user.uid),
+            ),
+          );
+        } else {
+          _navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (_) => BuyerNotificationsPage(
+                notifications: const [],
+                readNotificationIds: const {},
+                onNotificationTap: (_) {},
+                onMarkAllRead: () {},
+              ),
+            ),
+          );
+        }
+      },
+    );
+
+    if (user.isSuspended) {
+      return _SuspendedScreen(reason: user.creatorModerationReason);
+    }
+    if (user.isAdminOrManager) {
+      return AdminDashboardPage(key: ValueKey(user.uid));
+    }
     if (user.isCreator) {
       return CreatorFlowWrapper(key: ValueKey(user.uid), user: user);
     }
@@ -129,7 +185,11 @@ class _SessionErrorScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.cloud_off_outlined, size: 56, color: AppColors.mutedText),
+                const Icon(
+                  Icons.cloud_off_outlined,
+                  size: 56,
+                  color: AppColors.mutedText,
+                ),
                 const SizedBox(height: 16),
                 const Text(
                   'We could not load your account',
@@ -144,11 +204,13 @@ class _SessionErrorScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 FilledButton(
-                  onPressed: () => context.read<AuthBloc>().add(AuthIsUserLoggedIn()),
+                  onPressed: () =>
+                      context.read<AuthBloc>().add(AuthIsUserLoggedIn()),
                   child: const Text('Retry'),
                 ),
                 TextButton(
-                  onPressed: () => context.read<AuthBloc>().add(AuthLogoutRequested()),
+                  onPressed: () =>
+                      context.read<AuthBloc>().add(AuthLogoutRequested()),
                   child: const Text('Sign out'),
                 ),
               ],
@@ -161,7 +223,9 @@ class _SessionErrorScreen extends StatelessWidget {
 }
 
 class _SuspendedScreen extends StatelessWidget {
-  const _SuspendedScreen();
+  final String reason;
+
+  const _SuspendedScreen({this.reason = ''});
 
   @override
   Widget build(BuildContext context) {
@@ -186,9 +250,19 @@ class _SuspendedScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(color: AppColors.mutedText),
                 ),
+                if (reason.trim().isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Reason',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(reason.trim(), textAlign: TextAlign.center),
+                ],
                 const SizedBox(height: 20),
                 OutlinedButton(
-                  onPressed: () => context.read<AuthBloc>().add(AuthLogoutRequested()),
+                  onPressed: () =>
+                      context.read<AuthBloc>().add(AuthLogoutRequested()),
                   child: const Text('Sign out'),
                 ),
               ],

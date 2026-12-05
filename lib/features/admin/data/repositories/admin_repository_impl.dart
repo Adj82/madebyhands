@@ -59,7 +59,8 @@ class AdminRepositoryImpl implements AdminRepository {
   @override
   Future<Either<Failure, List<String>>> getCategories({
     bool seedDefaults = false,
-  }) => _guard(() => remoteDataSource.getCategories(seedDefaults: seedDefaults));
+  }) =>
+      _guard(() => remoteDataSource.getCategories(seedDefaults: seedDefaults));
 
   @override
   Future<Either<Failure, void>> addCategory(String name) =>
@@ -73,12 +74,23 @@ class AdminRepositoryImpl implements AdminRepository {
   Future<Either<Failure, List<String>>> resetCategoriesToDefaults() =>
       _guard(remoteDataSource.resetCategoriesToDefaults);
 
-  // Goes through the payment API, not a direct Firestore write: suspending
-  // must disable the user's actual Firebase Auth account and revoke any
-  // open session, which only the Admin SDK (server-side) can do.
+  // Every moderation stage goes through the server. In particular, web
+  // clients must not depend on the admin's Firestore claims being refreshed
+  // before the first and second warning can be written.
   @override
-  Future<Either<Failure, void>> suspendUser(String uid, bool isSuspended) =>
-      _guard(() => userModerationApi.setSuspended(uid: uid, suspend: isSuspended));
+  Future<Either<Failure, void>> setUserModeration({
+    required String uid,
+    required int level,
+    required String reason,
+    bool immediate = false,
+  }) => _guard(
+    () => userModerationApi.setModeration(
+      uid: uid,
+      level: level,
+      reason: reason,
+      immediate: immediate,
+    ),
+  );
 
   @override
   Future<Either<Failure, void>> reviewProduct({

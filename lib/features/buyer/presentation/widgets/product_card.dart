@@ -8,6 +8,7 @@ import 'package:madebyhands/features/buyer/presentation/widgets/product_thumbnai
 class ProductCard extends StatelessWidget {
   final Product product;
   final bool isSaved;
+  final bool isUpdating;
   final VoidCallback? onTap;
 
   /// Hides the save button when null (e.g. a creator previewing their shop).
@@ -17,6 +18,7 @@ class ProductCard extends StatelessWidget {
     super.key,
     required this.product,
     required this.isSaved,
+    this.isUpdating = false,
     this.onTap,
     this.onSave,
   });
@@ -51,7 +53,9 @@ class ProductCard extends StatelessWidget {
                         tooltip: isSaved ? 'Remove from saved' : 'Save item',
                         onPressed: onSave,
                         icon: Icon(
-                          isSaved ? Icons.favorite : Icons.favorite_border,
+                          isSaved
+                              ? Icons.favorite
+                              : Icons.favorite_border,
                         ),
                         style: IconButton.styleFrom(
                           backgroundColor: BuyerColors.card.withValues(

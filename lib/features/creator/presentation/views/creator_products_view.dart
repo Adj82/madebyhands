@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_product.dart';
@@ -14,15 +15,22 @@ enum ProductSortCriteria { name, price, date }
 
 class CreatorProductsView extends StatefulWidget {
   final CreatorProfile profile;
-  const CreatorProductsView({super.key, required this.profile});
+  final bool canAddProducts;
+  const CreatorProductsView({
+    super.key,
+    required this.profile,
+    this.canAddProducts = true,
+  });
 
   @override
   State<CreatorProductsView> createState() => _CreatorProductsViewState();
 }
 
 class _CreatorProductsViewState extends State<CreatorProductsView> {
-  late final Stream<List<CreatorProduct>> _products = serviceLocator<CreatorRepository>()
-      .watchCreatorProducts(widget.profile.uid);
+  late final Stream<List<CreatorProduct>> _products =
+      serviceLocator<CreatorRepository>().watchCreatorProducts(
+        widget.profile.uid,
+      );
   ProductSortCriteria _criteria = ProductSortCriteria.date;
   bool _ascending = false;
 
@@ -95,7 +103,9 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
   List<CreatorProduct> _sorted(List<CreatorProduct> products) {
     final sorted = List<CreatorProduct>.of(products);
     int compare(CreatorProduct a, CreatorProduct b) => switch (_criteria) {
-      ProductSortCriteria.name => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      ProductSortCriteria.name => a.name.toLowerCase().compareTo(
+        b.name.toLowerCase(),
+      ),
       ProductSortCriteria.price => a.price.compareTo(b.price),
       ProductSortCriteria.date => a.createdAt.compareTo(b.createdAt),
     };
@@ -104,6 +114,16 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
   }
 
   void _addProduct() {
+    if (!widget.canAddProducts) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Adding products is disabled while your second warning is active.',
+          ),
+        ),
+      );
+      return;
+    }
     if (!widget.profile.isVerified) {
       showDialog<void>(
         context: context,
@@ -121,7 +141,10 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('OK', style: TextStyle(color: Color(0xFF8B261D))),
+              child: const Text(
+                'OK',
+                style: TextStyle(color: Color(0xFF8B261D)),
+              ),
             ),
           ],
         ),
@@ -130,7 +153,9 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => AddProductPage(profile: widget.profile)),
+      MaterialPageRoute(
+        builder: (_) => AddProductPage(profile: widget.profile),
+      ),
     );
   }
 
@@ -143,7 +168,9 @@ class _CreatorProductsViewState extends State<CreatorProductsView> {
         onPressed: _addProduct,
         icon: const Icon(Icons.add),
         label: const Text('Add product'),
-        backgroundColor: const Color(0xFF8B261D),
+        backgroundColor: widget.canAddProducts
+            ? const Color(0xFF8B261D)
+            : Colors.grey.shade600,
         foregroundColor: Colors.white,
       ),
       body: StreamBuilder<List<CreatorProduct>>(
@@ -253,7 +280,10 @@ class _ProductList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (products.isEmpty) {
       return Center(
-        child: Text(emptyMessage, style: const TextStyle(color: AppColors.mutedText)),
+        child: Text(
+          emptyMessage,
+          style: const TextStyle(color: AppColors.mutedText),
+        ),
       );
     }
     return ListView.builder(
@@ -278,14 +308,47 @@ class _ProductTile extends StatelessWidget {
     ),
   );
 
+  Future<void> _shareProduct(BuildContext context) async {
+    final productLink = Uri.https('www.madebyhands.shop', '/', {
+      'product': product.id,
+    });
+    final renderBox = context.findRenderObject() as RenderBox?;
+
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          title: product.name,
+          subject: 'Check out ${product.name} on MadeByHands',
+          text:
+              'Check out ${product.name} by ${product.creatorName} on '
+              'MadeByHands: $productLink',
+          sharePositionOrigin: renderBox == null
+              ? null
+              : renderBox.localToGlobal(Offset.zero) & renderBox.size,
+        ),
+      );
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: productLink.toString()));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Product link copied to clipboard')),
+      );
+    }
+  }
+
   Future<void> _confirmDelete(BuildContext context) async {
     final bloc = context.read<CreatorBloc>();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFFFAF6EE),
-        title: const Text('Delete product?', style: TextStyle(color: Color(0xFF8B261D))),
-        content: Text('"${product.name}" will be removed from your shop permanently.'),
+        title: const Text(
+          'Delete product?',
+          style: TextStyle(color: Color(0xFF8B261D)),
+        ),
+        content: Text(
+          '"${product.name}" will be removed from your shop permanently.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -310,7 +373,10 @@ class _ProductTile extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFFFAF6EE),
-        title: const Text('Update stock', style: TextStyle(color: Color(0xFF8B261D))),
+        title: const Text(
+          'Update stock',
+          style: TextStyle(color: Color(0xFF8B261D)),
+        ),
         content: Form(
           key: formKey,
           child: TextFormField(
@@ -339,7 +405,9 @@ class _ProductTile extends StatelessWidget {
                 Navigator.pop(dialogContext, int.parse(controller.text));
               }
             },
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF8B261D)),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF8B261D),
+            ),
             child: const Text('Save'),
           ),
         ],
@@ -424,7 +492,10 @@ class _ProductTile extends StatelessWidget {
                       product.category,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, color: AppColors.mutedText),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.mutedText,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -435,7 +506,8 @@ class _ProductTile extends StatelessWidget {
                         color: statusColor,
                       ),
                     ),
-                    if (product.isRejected && product.rejectionReason.isNotEmpty) ...[
+                    if (product.isRejected &&
+                        product.rejectionReason.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.all(8),
@@ -468,9 +540,21 @@ class _ProductTile extends StatelessWidget {
                     case 'stock':
                       _editStock(context);
                     case 'publish':
-                      bloc.add(CreatorSetProductPublished(productId: product.id, published: true));
+                      bloc.add(
+                        CreatorSetProductPublished(
+                          productId: product.id,
+                          published: true,
+                        ),
+                      );
                     case 'unpublish':
-                      bloc.add(CreatorSetProductPublished(productId: product.id, published: false));
+                      bloc.add(
+                        CreatorSetProductPublished(
+                          productId: product.id,
+                          published: false,
+                        ),
+                      );
+                    case 'share':
+                      _shareProduct(context);
                     case 'delete':
                       _confirmDelete(context);
                   }
@@ -478,13 +562,30 @@ class _ProductTile extends StatelessWidget {
                 itemBuilder: (context) => [
                   PopupMenuItem(
                     value: 'edit',
-                    child: Text(product.isRejected ? 'Edit & resubmit' : 'Edit (needs re-approval)'),
+                    child: Text(
+                      product.isRejected
+                          ? 'Edit & resubmit'
+                          : 'Edit (needs re-approval)',
+                    ),
                   ),
-                  const PopupMenuItem(value: 'stock', child: Text('Update stock')),
-                  if (product.isApproved && !product.isActive && profile.isVerified)
-                    const PopupMenuItem(value: 'publish', child: Text('Publish')),
+                  const PopupMenuItem(
+                    value: 'stock',
+                    child: Text('Update stock'),
+                  ),
+                  if (product.isApproved &&
+                      !product.isActive &&
+                      profile.isVerified)
+                    const PopupMenuItem(
+                      value: 'publish',
+                      child: Text('Publish'),
+                    ),
                   if (product.isApproved && product.isActive)
-                    const PopupMenuItem(value: 'unpublish', child: Text('Unpublish')),
+                    const PopupMenuItem(
+                      value: 'unpublish',
+                      child: Text('Unpublish'),
+                    ),
+                  if (product.isApproved)
+                    const PopupMenuItem(value: 'share', child: Text('Share')),
                   const PopupMenuItem(
                     value: 'delete',
                     child: Text('Delete', style: TextStyle(color: Colors.red)),
