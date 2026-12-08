@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 
 class BuyerTermsAndConditionsPage extends StatelessWidget {
@@ -10,7 +11,10 @@ class BuyerTermsAndConditionsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BuyerBackground(
       child: Scaffold(
-        appBar: AppBar(title: const Text('Terms & Conditions')),
+        appBar: AppBar(
+          leading: const BuyerBackButton(),
+          title: const Text('Terms & Conditions'),
+        ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           child: Container(

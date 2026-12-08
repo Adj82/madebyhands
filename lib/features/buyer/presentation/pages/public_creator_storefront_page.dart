@@ -7,6 +7,7 @@ import 'package:madebyhands/features/buyer/domain/entities/product.dart';
 import 'package:madebyhands/features/buyer/domain/entities/public_creator.dart';
 import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/product_card.dart';
 import 'package:share_plus/share_plus.dart';
@@ -29,6 +30,7 @@ class PublicCreatorStorefrontPage extends StatelessWidget {
     return BuyerBackground(
       child: Scaffold(
         appBar: AppBar(
+          leading: const BuyerBackButton(),
           title: Text(
             creator.displayName,
             maxLines: 1,

@@ -14,6 +14,7 @@ class ProfileTab extends StatelessWidget {
   final VoidCallback onCreatorMode;
   final bool hasCompletedCreatorProfile;
   final VoidCallback onLogout;
+  final VoidCallback? onBack;
 
   const ProfileTab({
     super.key,
@@ -25,6 +26,7 @@ class ProfileTab extends StatelessWidget {
     required this.onCreatorMode,
     required this.hasCompletedCreatorProfile,
     required this.onLogout,
+    this.onBack,
   });
 
   Future<void> _confirmLogout(BuildContext context) async {
@@ -62,7 +64,7 @@ class ProfileTab extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
         children: [
-          const BuyerPageHeader(title: 'Your profile'),
+          BuyerPageHeader(title: 'Your profile', onBack: onBack),
           const SizedBox(height: 18),
           Card(
             child: Padding(
@@ -158,7 +160,7 @@ class ProfileTab extends StatelessWidget {
             ),
             label: Text(
               hasCompletedCreatorProfile
-                  ? 'Switch accounts'
+                  ? 'Switch to creator account'
                   : 'Make a creator account',
             ),
           ),

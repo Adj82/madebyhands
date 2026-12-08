@@ -34,6 +34,10 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
       targetSide: 'buyer',
       confirmColor: const Color(0xFF8B261D),
       isCreatingAccount: !widget.user.hasBuyerRole,
+      displayName: widget.profile.name.isEmpty
+          ? widget.user.name
+          : widget.profile.name,
+      email: widget.user.email,
     );
     if (!confirmed || !mounted) return;
     context.read<AuthBloc>().add(
@@ -107,7 +111,7 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
           ),
           label: Text(
             widget.user.hasBuyerRole
-                ? 'Switch accounts'
+                ? 'Switch to buyer account'
                 : 'Make a buyer account',
           ),
           style: ElevatedButton.styleFrom(

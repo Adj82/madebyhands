@@ -3,9 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:madebyhands/features/auth/presentation/widgets/account_switch_confirmation.dart';
 
 void main() {
-  testWidgets('account switch requires an explicit confirmation', (
-    tester,
-  ) async {
+  testWidgets('account switch shows both marketplace accounts', (tester) async {
     bool? result;
     await tester.pumpWidget(
       MaterialApp(
@@ -15,6 +13,8 @@ void main() {
               result = await confirmAccountSwitch(
                 context,
                 targetSide: 'creator',
+                displayName: 'Suhani',
+                email: 'suhani@example.com',
               );
             },
             child: const Text('Switch accounts'),
@@ -25,18 +25,22 @@ void main() {
 
     await tester.tap(find.text('Switch accounts'));
     await tester.pumpAndSettle();
+    expect(find.text('Switch accounts'), findsNWidgets(2));
     expect(
-      find.text('Are you sure you want to switch to the creator side?'),
+      find.text('Choose how you want to use MadeByHands.'),
       findsOneWidget,
     );
+    expect(find.text('Buyer account · suhani@example.com'), findsOneWidget);
+    expect(find.text('Creator account · suhani@example.com'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
 
-    await tester.tap(find.text('No'));
+    await tester.tap(find.text('Buyer account · suhani@example.com'));
     await tester.pumpAndSettle();
     expect(result, isFalse);
 
     await tester.tap(find.text('Switch accounts'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Yes switch'));
+    await tester.tap(find.text('Creator account · suhani@example.com'));
     await tester.pumpAndSettle();
     expect(result, isTrue);
   });
@@ -71,7 +75,7 @@ void main() {
     expect(find.text('Yes create'), findsOneWidget);
   });
 
-  testWidgets('panel color is applied to both dialog buttons', (tester) async {
+  testWidgets('panel color is applied to the account chooser', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 690));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     const maroon = Color(0xFF8B261D);
@@ -94,30 +98,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
-    final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
-    final title = tester.widget<Text>(find.text('Switch accounts?'));
-    final noButton = tester.widget<OutlinedButton>(
-      find.widgetWithText(OutlinedButton, 'No'),
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Switch accounts'), findsOneWidget);
+    expect(find.text('Buyer account'), findsOneWidget);
+    expect(find.text('Creator account'), findsOneWidget);
+    final check = tester.widget<Icon>(find.byIcon(Icons.check));
+    expect(check.color, Colors.white);
+    final checkContainer = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.byIcon(Icons.check),
+            matching: find.byType(Container),
+          )
+          .first,
     );
-    final yesButton = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Yes switch'),
-    );
-    expect(dialog.backgroundColor, const Color(0xFFFFF3E2));
-    expect(dialog.shape, isA<RoundedRectangleBorder>());
-    expect(title.style?.color, maroon);
-    expect(title.style?.fontSize, 18);
-    expect(title.style?.fontWeight, FontWeight.w900);
-    expect(noButton.style?.foregroundColor?.resolve({}), maroon);
-    expect(noButton.style?.side?.resolve({})?.color, maroon);
-    expect(noButton.style?.shape?.resolve({}), isA<StadiumBorder>());
-    expect(noButton.style?.minimumSize?.resolve({}), const Size(0, 40));
-    expect(yesButton.style?.backgroundColor?.resolve({}), maroon);
-    expect(yesButton.style?.foregroundColor?.resolve({}), Colors.white);
-    expect(yesButton.style?.shape?.resolve({}), isA<StadiumBorder>());
-    expect(yesButton.style?.minimumSize?.resolve({}), const Size(0, 40));
-    expect(
-      tester.getSize(find.widgetWithText(OutlinedButton, 'No')).width,
-      tester.getSize(find.widgetWithText(FilledButton, 'Yes switch')).width,
-    );
+    final decoration = checkContainer.decoration! as BoxDecoration;
+    expect(decoration.color, maroon);
+    expect(decoration.shape, BoxShape.circle);
   });
 }

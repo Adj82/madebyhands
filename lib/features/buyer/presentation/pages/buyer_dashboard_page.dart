@@ -27,6 +27,7 @@ import 'package:madebyhands/features/buyer/presentation/views/saved_tab.dart';
 import 'package:madebyhands/features/buyer/presentation/views/search_tab.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_state.dart';
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
 import 'package:madebyhands/features/creator/presentation/models/creator_onboarding_draft.dart';
@@ -61,6 +62,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   String? _pendingSharedCreatorId;
   bool _navigationTransitionInProgress = false;
   bool _hasCompletedCreatorProfile = false;
+  final List<int> _tabHistory = <int>[];
 
   /// Category the Shop tab should filter by when opened from Home.
   final ValueNotifier<String?> _shopCategory = ValueNotifier(null);
@@ -340,7 +342,28 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
   }
 
   void _openShop() {
-    _navigationCubit.changePage(1);
+    _selectTab(1);
+  }
+
+  void _selectTab(int index) {
+    final current = _navigationCubit.state;
+    if (current == index) return;
+
+    // Treat the tab trail like browser history: revisiting a tab already in
+    // the trail moves back to it and removes the loop instead of recording
+    // duplicate Shop/Cart/Shop/Cart entries.
+    final previousPosition = _tabHistory.lastIndexOf(index);
+    if (previousPosition >= 0) {
+      _tabHistory.removeRange(previousPosition, _tabHistory.length);
+    } else {
+      _tabHistory.add(current);
+    }
+    _navigationCubit.changePage(index);
+  }
+
+  void _returnToPreviousTab() {
+    final target = _tabHistory.isEmpty ? 0 : _tabHistory.removeLast();
+    _navigationCubit.changePage(target);
   }
 
   void _openSearch() {
@@ -351,7 +374,10 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
           value: buyerBloc,
           child: BuyerBackground(
             child: Scaffold(
-              appBar: AppBar(title: const Text('Search shop')),
+              appBar: AppBar(
+                leading: const BuyerBackButton(),
+                title: const Text('Search shop'),
+              ),
               body: SearchTab(
                 userId: _currentUser.uid,
                 onProductTap: _openProduct,
@@ -365,11 +391,6 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
     );
   }
 
-  void _openCart() {
-    _navigationCubit.changePage(3);
-    Navigator.of(context).popUntil((route) => route.isFirst);
-  }
-
   void _openProductWishlist() {
     final buyerBloc = context.read<BuyerBloc>();
     _pushOnce(
@@ -378,7 +399,10 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
           value: buyerBloc,
           child: BuyerBackground(
             child: Scaffold(
-              appBar: AppBar(title: const Text('Wishlist')),
+              appBar: AppBar(
+                leading: const BuyerBackButton(),
+                title: const Text('Wishlist'),
+              ),
               body: SavedTab(
                 userId: _currentUser.uid,
                 onProductTap: _openProduct,
@@ -402,7 +426,10 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
           value: buyerBloc,
           child: BuyerBackground(
             child: Scaffold(
-              appBar: AppBar(title: const Text('Cart')),
+              appBar: AppBar(
+                leading: const BuyerBackButton(),
+                title: const Text('Cart'),
+              ),
               body: CartTab(
                 onBrowse: () {
                   Navigator.of(context).pop();
@@ -426,7 +453,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
     }
     _shopCategory.value = null;
     _shopSearch.value = normalizedQuery;
-    _navigationCubit.changePage(1);
+    _selectTab(1);
   }
 
   void _openShopCategory(String category) {
@@ -439,7 +466,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
             categoryTitle: category,
             userId: _currentUser.uid,
             onProductTap: _openProduct,
-            onOpenCart: _openCart,
+            onOpenCart: _openProductCart,
           ),
         ),
       ),
@@ -551,6 +578,8 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
       targetSide: 'creator',
       confirmColor: BuyerColors.maroon,
       isCreatingAccount: _hasCompletedCreatorProfile != true,
+      displayName: _currentUser.name,
+      email: _currentUser.email,
     );
     if (!confirmed || !mounted) return;
     context.read<AuthBloc>().add(
@@ -650,7 +679,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                       onBrowseAll: _openShop,
                       onSearchSubmitted: _openShopSearch,
                       onCategoryTap: _openShopCategory,
-                      onProfileTap: () => _navigationCubit.changePage(4),
+                      onProfileTap: () => _selectTab(4),
                       unreadNotificationCount: _notifications
                           .where(
                             (notification) =>
@@ -667,20 +696,23 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                       onCreatorTap: _openCreator,
                       categoryRequest: _shopCategory,
                       searchRequest: _shopSearch,
+                      onBack: _returnToPreviousTab,
                     ),
                   ),
                   BuyerTabFrame(
                     child: SavedTab(
                       userId: _currentUser.uid,
                       onProductTap: _openProduct,
-                      onBrowse: () => _navigationCubit.changePage(1),
+                      onBrowse: () => _selectTab(1),
+                      onBack: _returnToPreviousTab,
                     ),
                   ),
                   BuyerTabFrame(
                     child: CartTab(
-                      onBrowse: () => _navigationCubit.changePage(1),
+                      onBrowse: () => _selectTab(1),
                       onCheckout: _openCheckout,
                       onProductTap: _openProduct,
+                      onBack: _returnToPreviousTab,
                     ),
                   ),
                   BuyerTabFrame(
@@ -688,6 +720,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                       user: _currentUser,
                       onCreatorMode: _switchToCreator,
                       hasCompletedCreatorProfile: _hasCompletedCreatorProfile,
+                      onBack: _returnToPreviousTab,
                       onAccount: () => Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => BuyerAccountPage(
@@ -721,6 +754,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                             child: SupportCenterPage(
                               user: _currentUser,
                               repository: serviceLocator(),
+                              backButton: const BuyerBackButton(),
                               pageWrapper: (page) =>
                                   BuyerBackground(child: page),
                             ),
@@ -797,7 +831,7 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
                         child: NavigationBar(
                           height: 78,
                           selectedIndex: safeIndex,
-                          onDestinationSelected: _navigationCubit.changePage,
+                          onDestinationSelected: _selectTab,
                           destinations: const [
                             NavigationDestination(
                               icon: Icon(Icons.home_outlined),

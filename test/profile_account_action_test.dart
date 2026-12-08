@@ -35,7 +35,7 @@ void main() {
     await tester.pumpWidget(profile(hasCompletedCreatorProfile: false));
 
     expect(find.text('Make a creator account'), findsOneWidget);
-    expect(find.text('Switch accounts'), findsNothing);
+    expect(find.text('Switch to creator account'), findsNothing);
   });
 
   testWidgets('completed creator profile offers account switching', (
@@ -45,7 +45,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(profile(hasCompletedCreatorProfile: true));
 
-    expect(find.text('Switch accounts'), findsOneWidget);
+    expect(find.text('Switch to creator account'), findsOneWidget);
     expect(find.text('Make a creator account'), findsNothing);
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,7 +25,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(defaultSystemUiOverlayStyle);
   await initDependencies();
-  await NotificationMessagingService.initializeSystem();
   runApp(
     MultiBlocProvider(
       providers: [
@@ -38,6 +39,11 @@ Future<void> main() async {
       child: const MyApp(),
     ),
   );
+
+  // Notification permission and token setup must never block the first frame.
+  // Browsers can leave this future pending while waiting for permission,
+  // which previously resulted in a completely blank app.
+  unawaited(NotificationMessagingService.initializeSystem());
 }
 
 class MyApp extends StatefulWidget {

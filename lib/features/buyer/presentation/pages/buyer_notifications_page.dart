@@ -3,6 +3,7 @@ import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:intl/intl.dart';
 import 'package:madebyhands/features/buyer/domain/entities/buyer_product_notification.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_state.dart';
 
@@ -49,6 +50,7 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
     return BuyerBackground(
       child: Scaffold(
         appBar: AppBar(
+          leading: const BuyerBackButton(),
           title: const Text('Notifications'),
           actions: [
             if (hasUnread)
@@ -93,9 +95,9 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
                                 notification.type == BuyerNotificationType.order
                                     ? Icons.local_shipping_outlined
                                     : notification.type ==
-                                            BuyerNotificationType.support
-                                        ? Icons.support_agent_outlined
-                                        : Icons.new_releases_outlined,
+                                          BuyerNotificationType.support
+                                    ? Icons.support_agent_outlined
+                                    : Icons.new_releases_outlined,
                               ),
                             ),
                             const SizedBox(width: 12),

@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 
 class StoryDetailPage extends StatelessWidget {
   final Map<String, String> story;
 
-  const StoryDetailPage({
-    super.key,
-    required this.story,
-  });
+  const StoryDetailPage({super.key, required this.story});
 
   @override
   Widget build(BuildContext context) {
@@ -167,22 +165,13 @@ class StoryDetailPage extends StatelessWidget {
               ),
             ),
 
-            // 3. Floating Circular Back Button
+            // 3. Plain chevron back button over the hero image.
             Positioned(
               top: mediaQuery.padding.top + 10,
               left: 16,
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.white.withValues(alpha: 0.90),
-                child: IconButton(
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: Color(0xFF8B261D),
-                    size: 20,
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                ),
+              child: BuyerBackButton(
+                color: Colors.white,
+                onPressed: () => Navigator.pop(context),
               ),
             ),
           ],

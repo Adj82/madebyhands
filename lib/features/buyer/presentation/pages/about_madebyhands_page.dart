@@ -3,6 +3,7 @@ import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_privacy_policy_page.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_terms_and_conditions_page.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 
 class AboutMadeByHandsPage extends StatelessWidget {
@@ -12,7 +13,10 @@ class AboutMadeByHandsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BuyerBackground(
       child: Scaffold(
-        appBar: AppBar(title: const Text('About MadeByHands')),
+        appBar: AppBar(
+          leading: const BuyerBackButton(),
+          title: const Text('About MadeByHands'),
+        ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [

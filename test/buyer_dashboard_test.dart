@@ -143,6 +143,49 @@ void main() {
     );
   });
 
+  testWidgets('buyer tabs use a plain chevron to return to the previous tab', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildDashboard());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Shop').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hello, Suhani'), findsOneWidget);
+  });
+
+  testWidgets('buyer tab back history removes repeated navigation loops', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildDashboard());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Shop').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cart').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shop').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cart').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Shop').last, findsOneWidget);
+    expect(find.text('Filter'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello, Suhani'), findsOneWidget);
+  });
+
   testWidgets('cart and wishlist removals can be undone', (tester) async {
     await tester.pumpWidget(buildDashboard());
     await tester.pumpAndSettle();
