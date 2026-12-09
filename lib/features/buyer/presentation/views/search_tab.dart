@@ -16,6 +16,7 @@ class SearchTab extends StatefulWidget {
   final String userId;
   final ValueChanged<Product> onProductTap;
   final ValueChanged<PublicCreator>? onCreatorTap;
+  final VoidCallback? onBack;
 
   /// Set by other tabs (e.g. a category tile on Home) to open the shop
   /// filtered to one category. The tab clears it once applied.
@@ -32,6 +33,7 @@ class SearchTab extends StatefulWidget {
     required this.userId,
     required this.onProductTap,
     this.onCreatorTap,
+    this.onBack,
     this.categoryRequest,
     this.searchRequest,
     this.autofocusSearch = false,
@@ -312,9 +314,10 @@ class _SearchTabState extends State<SearchTab>
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                 sliver: SliverList.list(
                   children: [
-                    const BuyerPageHeader(
+                    BuyerPageHeader(
                       title: 'Explore handmade',
                       subtitle: 'Find a piece with a story behind it.',
+                      onBack: widget.onBack,
                     ),
                     const SizedBox(height: 14),
                     TextField(

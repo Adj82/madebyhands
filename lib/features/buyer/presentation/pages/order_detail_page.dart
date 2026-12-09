@@ -4,6 +4,7 @@ import 'package:madebyhands/core/constants/couriers.dart';
 import 'package:madebyhands/core/services/invoice_pdf_service.dart';
 import 'package:madebyhands/features/buyer/domain/entities/buyer_order.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -19,6 +20,7 @@ class OrderDetailPage extends StatelessWidget {
     return BuyerBackground(
       child: Scaffold(
         appBar: AppBar(
+          leading: const BuyerBackButton(),
           title: Text(
             'Order #${order.id.length > 8 ? order.id.substring(order.id.length - 8).toUpperCase() : order.id.toUpperCase()}',
           ),

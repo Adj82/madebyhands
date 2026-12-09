@@ -6,6 +6,7 @@ import 'package:madebyhands/features/buyer/domain/entities/product.dart';
 import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/product_card.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 
 /// Buyer-facing category storefront backed only by the live product stream.
 class CategoryDetailsPage extends StatefulWidget {
@@ -381,14 +382,9 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
             children: [
               Row(
                 children: [
-                  IconButton.filledTonal(
-                    tooltip: 'Back',
+                  BuyerBackButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white.withValues(alpha: 0.9),
-                      foregroundColor: const Color(0xFF8B261D),
-                    ),
+                    color: Colors.white,
                   ),
                   const Spacer(),
                   IconButton.filledTonal(

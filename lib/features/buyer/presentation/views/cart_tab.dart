@@ -12,12 +12,14 @@ class CartTab extends StatelessWidget {
   final VoidCallback onBrowse;
   final VoidCallback onCheckout;
   final ValueChanged<Product>? onProductTap;
+  final VoidCallback? onBack;
 
   const CartTab({
     super.key,
     required this.onBrowse,
     required this.onCheckout,
     this.onProductTap,
+    this.onBack,
   });
 
   @override
@@ -57,6 +59,7 @@ class CartTab extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
                 child: BuyerPageHeader(
                   title: 'Your cart',
+                  onBack: onBack,
                   subtitle: productsInCart.isEmpty
                       ? 'Handmade pieces you are ready to buy.'
                       : '$itemCount ${itemCount == 1 ? 'item' : 'items'} ready for checkout',

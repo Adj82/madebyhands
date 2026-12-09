@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 
 /// A heading in the Home tab's style ("Historical Art & Stories"): heavy
 /// Montserrat in deep maroon. Pass a lighter [weight] and [BuyerColors.ink]
@@ -41,26 +42,45 @@ class BuyerHeading extends StatelessWidget {
 class BuyerPageHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
+  final VoidCallback? onBack;
 
-  const BuyerPageHeader({super.key, required this.title, this.subtitle});
+  const BuyerPageHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.onBack,
+  });
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      BuyerHeading(title, size: 22),
-      if (subtitle != null) ...[
-        const SizedBox(height: 4),
-        Text(
-          subtitle!,
-          style: const TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w500,
-            color: BuyerColors.body,
+  Widget build(BuildContext context) {
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        BuyerHeading(title, size: 22),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle!,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: BuyerColors.body,
+            ),
           ),
-        ),
+        ],
       ],
-    ],
-  );
+    );
+    if (onBack == null) return text;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Transform.translate(
+          offset: const Offset(-12, -7),
+          child: BuyerBackButton(onPressed: onBack),
+        ),
+        Expanded(child: text),
+      ],
+    );
+  }
 }

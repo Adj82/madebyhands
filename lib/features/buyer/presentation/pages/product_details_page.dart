@@ -5,6 +5,7 @@ import 'package:madebyhands/features/buyer/domain/entities/product.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product_review.dart';
 import 'package:madebyhands/features/buyer/domain/repositories/buyer_repository.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -155,6 +156,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     return BuyerBackground(
       child: Scaffold(
         appBar: AppBar(
+          leading: const BuyerBackButton(),
           title: const Text('Product details'),
           actions: [
             if (widget.onOpenSearch != null)
@@ -214,9 +216,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                           widget.onSave();
                         },
                         icon: Icon(
-                          _isSaved
-                              ? Icons.favorite
-                              : Icons.favorite_border,
+                          _isSaved ? Icons.favorite : Icons.favorite_border,
                         ),
                         color: BuyerColors.maroon,
                       ),

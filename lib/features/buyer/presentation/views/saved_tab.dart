@@ -11,12 +11,14 @@ class SavedTab extends StatelessWidget {
   final String userId;
   final ValueChanged<Product> onProductTap;
   final VoidCallback onBrowse;
+  final VoidCallback? onBack;
 
   const SavedTab({
     super.key,
     required this.userId,
     required this.onProductTap,
     required this.onBrowse,
+    this.onBack,
   });
 
   @override
@@ -42,6 +44,7 @@ class SavedTab extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
                 child: BuyerPageHeader(
                   title: 'Saved pieces',
+                  onBack: onBack,
                   subtitle: products.isEmpty
                       ? 'Pieces you love, kept in one place.'
                       : '${products.length} ${products.length == 1 ? 'piece' : 'pieces'} on your wishlist',
