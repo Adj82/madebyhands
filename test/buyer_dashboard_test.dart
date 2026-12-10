@@ -17,10 +17,18 @@ import 'package:madebyhands/features/buyer/presentation/pages/buyer_dashboard_pa
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_account_page.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/checkout_page.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/product_details_page.dart';
+import 'package:madebyhands/features/stories/domain/story_repository.dart';
+import 'package:madebyhands/init_dependencies.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/fake_story_repository.dart';
+
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    serviceLocator.registerSingleton<StoryRepository>(FakeStoryRepository());
+  });
+  tearDown(serviceLocator.reset);
 
   final buyer = UserEntity(
     uid: 'buyer-1',

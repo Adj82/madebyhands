@@ -8,6 +8,8 @@ enum AdminLogCategory {
   category('Categories'),
   user('Users'),
   access('Admin access'),
+  stories('Stories & Facts'),
+  announcement('Announcements'),
   settings('Settings');
 
   final String label;

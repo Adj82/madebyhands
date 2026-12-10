@@ -113,6 +113,13 @@ The rules are load-bearing, not advisory — deploy them alongside API changes.
 - Product ownership is checked against **either** `creatorUid` **or** `creatorId`; both spellings exist in the data, and `server/checkout.js` falls back the same way.
 - Storage rules are in `storage.rules` (`firebase deploy --only storage`). Uploads go to `creator_profiles/{uid}/…` and `products/{uid}/…`. The web build loads these images with `Image.network`, which needs CORS on the bucket: apply `storage-cors.json` once with `gcloud storage buckets update gs://madebyhands-77f87.firebasestorage.app --cors-file=storage-cors.json` (or `gsutil cors set storage-cors.json gs://madebyhands-77f87.firebasestorage.app`). Without it every Storage image is blank on web (Android/iOS are unaffected).
 
+## Notifications, stories and visitor counts
+
+- **Push** is server-delivered. The app never writes FCM messages itself: `NotificationMessagingService.sendPushNotification` POSTs `/api/send-push` (`server/push.js` resolves tokens from `users/{uid}/devices/*` with the Admin SDK, sends with `sendEachForMulticast`, prunes dead tokens). Non-admins may notify `'admin'`, themselves, or someone they share an order with. `finalize-payment` and `reject-order` push for new/rejected orders. Admin announcements: `/api/broadcast-push` → FCM topic `announcements` (every install subscribes in `initializeSystem`). Call `NotificationMessagingService.instance.unregister()` **before** signing out (it deletes the token while the user can still write). Push is skipped on web.
+- **Stories & facts** live in `stories/` (`lib/features/stories/`); the buyer and creator home screens both render the shared `StoriesSection`, which hides itself when nothing is published or `StoryRepository` is not registered (tests that don't care need no fake). The admin screen is `AdminStoriesView`.
+- **Visitor counts**: `VisitTracker.record()` runs once per launch and POSTs `/api/track-visit` (no auth, random install id, once per id per day, IST days). Admin Overview reads `site_stats*`.
+- New admin sections are appended to `_sections` in `admin_dashboard_page.dart` after Activity Logs so the bell's indices (1, 2, 4, 6) stay valid.
+
 ## Environment variables
 
 Server (Vercel): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `PAYMENT_ALLOWED_ORIGINS`. The service account must belong to project `madebyhands-77f87`, and allowed origins must include the deployed web origin, or ID-token verification and CORS will fail in confusing ways.
@@ -123,7 +130,7 @@ Use Razorpay **test** credentials until checkout and verification have been exer
 
 ## Tests
 
-`test/` holds twelve Flutter test files and does not initialize Firebase. Widget tests inject `MockBuyerRepository` (`lib/features/buyer/data/mock_buyer_repository.dart`) and call `SharedPreferences.setMockInitialValues({})` in `setUp`. Keep new tests off live Firebase by depending on repository interfaces.
+`test/` holds the Flutter test files and does not initialize Firebase. Widget tests that render the home screens register `FakeStoryRepository` (`test/helpers/`) in `setUp` and `serviceLocator.reset` in `tearDown`. Widget tests inject `MockBuyerRepository` (`lib/features/buyer/data/mock_buyer_repository.dart`) and call `SharedPreferences.setMockInitialValues({})` in `setUp`. Keep new tests off live Firebase by depending on repository interfaces.
 
 `test/api/` holds Node tests for the payment API (`npm test`) using a fake Firestore and stubbed Razorpay/auth; they need no network or credentials.
 

@@ -280,6 +280,8 @@ class _LogTile extends StatelessWidget {
     AdminLogCategory.category => Icons.category_outlined,
     AdminLogCategory.user => Icons.people_outline,
     AdminLogCategory.access => Icons.admin_panel_settings_outlined,
+    AdminLogCategory.stories => Icons.auto_stories_outlined,
+    AdminLogCategory.announcement => Icons.campaign_outlined,
     AdminLogCategory.settings => Icons.tune,
   };
 

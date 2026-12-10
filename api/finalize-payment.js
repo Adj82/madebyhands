@@ -2,6 +2,7 @@ const { getFirebaseAdmin, requireUser } = require('../server/auth');
 const { computeOrderFees, DEFAULT_PERCENT_FEE } = require('../server/fees');
 const { applyCors, getRazorpayCredentials, readBody } = require('../server/http');
 const { verifyCapturedPayment, refundPayment } = require('../server/razorpay');
+const { pushTo } = require('../server/push');
 
 const REQUIRED_ADDRESS_FIELDS = ['recipientName', 'phone', 'addressLine', 'city', 'state', 'postalCode'];
 
@@ -216,6 +217,16 @@ module.exports = async (req, res) => {
           });
         }
         await batch.commit();
+        index = 0;
+        for (const [creatorId, items] of grouped) {
+          const itemCount = items.reduce((count, item) => count + item.quantity, 0);
+          await pushTo(admin, firestore, creatorId, {
+            title: 'New order received',
+            message: `${buyerName} ordered ${itemCount} item(s). Confirm the order to start fulfilment.`,
+            category: 'order',
+            targetId: result.orderIds[index++],
+          });
+        }
       } catch (error) {
         console.error('Creator order notification failed:', error.message || error);
       }

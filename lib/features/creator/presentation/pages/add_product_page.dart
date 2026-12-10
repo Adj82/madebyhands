@@ -1710,7 +1710,7 @@ void _showProductImagePreviewDialog(
     context: context,
     builder: (dialogCtx) {
       return Dialog(
-        backgroundColor: Colors.black.withOpacity(0.9),
+        backgroundColor: Colors.black.withValues(alpha: 0.9),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
@@ -1747,7 +1747,7 @@ void _showProductImagePreviewDialog(
                       ? Image.network(
                           imageUrl,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(
+                          errorBuilder: (_, _, _) => const Icon(
                             Icons.broken_image,
                             color: Colors.white,
                             size: 64,
@@ -1758,7 +1758,7 @@ void _showProductImagePreviewDialog(
                               ? Image.network(
                                   imageFile.path,
                                   fit: BoxFit.contain,
-                                  errorBuilder: (_, __, ___) => const Icon(
+                                  errorBuilder: (_, _, _) => const Icon(
                                     Icons.broken_image,
                                     color: Colors.white,
                                     size: 64,
@@ -1767,7 +1767,7 @@ void _showProductImagePreviewDialog(
                               : Image.file(
                                   imageFile,
                                   fit: BoxFit.contain,
-                                  errorBuilder: (_, __, ___) => const Icon(
+                                  errorBuilder: (_, _, _) => const Icon(
                                     Icons.broken_image,
                                     color: Colors.white,
                                     size: 64,

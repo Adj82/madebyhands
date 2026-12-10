@@ -5,6 +5,7 @@ import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_bloc.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_cubit.dart';
 import 'package:madebyhands/features/admin/presentation/views/admin_logs_view.dart';
+import 'package:madebyhands/features/admin/presentation/views/announcements_view.dart';
 import 'package:madebyhands/features/admin/presentation/views/admin_settings_view.dart';
 import 'package:madebyhands/features/admin/presentation/views/category_management_view.dart';
 import 'package:madebyhands/features/admin/presentation/views/finance_view.dart';
@@ -16,6 +17,7 @@ import 'package:madebyhands/features/admin/presentation/views/user_management_vi
 import 'package:madebyhands/features/admin/presentation/views/verification_view.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:madebyhands/features/stories/presentation/admin_stories_view.dart';
 import 'package:madebyhands/features/support/presentation/widgets/support_notification_dialog.dart';
 
 class _AdminSection {
@@ -110,6 +112,20 @@ const _sections = <_AdminSection>[
     selectedIcon: Icons.history,
     view: AdminLogsView(),
     superAdminOnly: true,
+  ),
+  _AdminSection(
+    title: 'Stories & Facts',
+    menuLabel: 'Stories & Facts',
+    icon: Icons.auto_stories_outlined,
+    selectedIcon: Icons.auto_stories,
+    view: AdminStoriesView(),
+  ),
+  _AdminSection(
+    title: 'Announcements',
+    menuLabel: 'Announcements',
+    icon: Icons.campaign_outlined,
+    selectedIcon: Icons.campaign,
+    view: AnnouncementsView(),
   ),
 ];
 

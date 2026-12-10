@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
+import 'package:madebyhands/features/stories/domain/story.dart';
 
 class StoryDetailPage extends StatelessWidget {
-  final Map<String, String> story;
+  final Story story;
 
   const StoryDetailPage({super.key, required this.story});
 
   @override
   Widget build(BuildContext context) {
-    final title = story['title'] ?? 'Art & Heritage Story';
-    final description = story['description'] ?? '';
-    final imageUrl = story['image'] ?? '';
+    final title = story.title;
+    final description = story.description;
+    final imageUrl = story.imageUrl;
     final mediaQuery = MediaQuery.of(context);
     final screenHeight = mediaQuery.size.height;
     final heroHeight = (screenHeight * 0.38).clamp(240.0, 380.0);
@@ -50,12 +51,8 @@ class StoryDetailPage extends StatelessWidget {
                             ),
                           )
                         : Image.asset(
-                            imageUrl,
+                            'assets/main_page_elements/painting_main.png',
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Image.asset(
-                              'assets/main_page_elements/painting_main.png',
-                              fit: BoxFit.cover,
-                            ),
                           ),
                   ),
                   // Gradient Overlay for Readability
@@ -130,7 +127,7 @@ class StoryDetailPage extends StatelessWidget {
                     // Centered Title (Fixed)
                     Center(
                       child: Text(
-                        'Story Detail',
+                        '${story.kind.label} Detail',
                         style: GoogleFonts.montserrat(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,

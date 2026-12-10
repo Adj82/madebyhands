@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:madebyhands/core/constants/couriers.dart';
@@ -808,7 +807,7 @@ class _OrderDetailSheet extends StatelessWidget {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     isExpanded: true,
-                    value: selectedCourier,
+                    initialValue: selectedCourier,
                     decoration: const InputDecoration(
                       labelText: 'Courier / Carrier Partner *',
                       hintText: 'Select Courier Partner',

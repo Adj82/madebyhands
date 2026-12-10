@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:madebyhands/core/services/notification_messaging_service.dart';
 import 'package:madebyhands/features/auth/data/models/user_model.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 
@@ -262,6 +263,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     await _deleteQuery(
       firestore.collection('users').doc(uid).collection('addresses'),
     );
+    await NotificationMessagingService.instance.unregister();
+    await _deleteQuery(
+      firestore.collection('users').doc(uid).collection('devices'),
+    );
     await firestore.collection('users').doc(uid).delete();
 
     try {
@@ -316,6 +321,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> signOut() async {
+    // Must run while still signed in: it deletes this device's token.
+    await NotificationMessagingService.instance.unregister();
     try {
       await googleSignIn.signOut();
     } catch (_) {

@@ -8,9 +8,18 @@ import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_dashboard_page.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/arch_backdrop.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/stories/domain/story_repository.dart';
+import 'package:madebyhands/init_dependencies.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/fake_story_repository.dart';
+
 void main() {
+  setUp(() {
+    serviceLocator.registerSingleton<StoryRepository>(FakeStoryRepository());
+  });
+  tearDown(serviceLocator.reset);
+
   for (final size in const [
     Size(320, 560),
     Size(360, 780),

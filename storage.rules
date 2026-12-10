@@ -7,6 +7,7 @@ rules_version = '2';
 //   creator_profiles/{uid}/...               profile photo and portfolio (public)
 //   creator_profiles/{uid}/verification/...  identity documents (private)
 //   products/{uid}/...                       product and customization photos (public)
+//   stories/{storyId}/...                    admin-managed story and fact pictures (public)
 service firebase.storage {
   match /b/{bucket}/o {
 
@@ -62,6 +63,14 @@ service firebase.storage {
       allow list: if isOwner(uid) || isAdmin();
       allow create, update: if isOwner(uid) && isImageUpload();
       allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // Pictures for the admin-managed "Interesting Facts & Stories" carousel.
+    match /stories/{storyId}/{file=**} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isImageUpload();
+      allow delete: if isAdmin();
     }
 
     // Everything else is closed.

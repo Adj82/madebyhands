@@ -112,6 +112,12 @@ service cloud.firestore {
 
       allow delete: if signedIn() && (request.auth.uid == userId || isAdminOrManager());
 
+      // Push-notification tokens, one document per installed device. Only the
+      // owner reads or writes them; the server reads them with the Admin SDK.
+      match /devices/{token} {
+        allow read, write: if signedIn() && request.auth.uid == userId;
+      }
+
       match /favorites/{productId} {
         allow read, write: if signedIn() && request.auth.uid == userId;
       }
@@ -243,6 +249,46 @@ service cloud.firestore {
     match /categories/{categoryId} {
       allow read: if signedIn();
       allow write: if isAdminOrManager();
+    }
+
+    // Admin-written "Interesting Facts & Stories". Drafts are visible to
+    // admins only. The home screens query by isPublished == true.
+    match /stories/{storyId} {
+      allow read: if resource.data.isPublished == true || isAdminOrManager();
+      allow create, update: if isAdminOrManager() &&
+        request.resource.data.keys().hasOnly([
+          'title', 'description', 'imageUrl', 'kind', 'isPublished',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() > 0 &&
+        request.resource.data.title.size() <= 120 &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() <= 6000 &&
+        request.resource.data.kind in ['story', 'fact'] &&
+        request.resource.data.isPublished is bool;
+      allow delete: if isAdminOrManager();
+    }
+
+    // Visit counters are written only by the /api/track-visit endpoint
+    // (Admin SDK); admins read them for the Overview screen.
+    match /site_stats/{docId} {
+      allow read: if isAdminOrManager();
+      allow write: if false;
+    }
+    match /site_stats_daily/{day} {
+      allow read: if isAdminOrManager();
+      allow write: if false;
+    }
+    match /site_visitors/{visitorId} {
+      allow read, write: if false;
+    }
+
+    // Record of announcements sent from the admin panel (written by the
+    // /api/broadcast-push endpoint).
+    match /broadcasts/{broadcastId} {
+      allow read: if isAdminOrManager();
+      allow write: if false;
     }
 
     // --------------------------------------------------------------- creators

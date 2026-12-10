@@ -24,6 +24,8 @@ import 'package:madebyhands/features/creator/data/datasources/creator_remote_dat
 import 'package:madebyhands/features/creator/data/repositories/creator_repository_impl.dart';
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
 import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
+import 'package:madebyhands/features/stories/data/firestore_story_repository.dart';
+import 'package:madebyhands/features/stories/domain/story_repository.dart';
 import 'package:madebyhands/features/support/data/firestore_support_repository.dart';
 import 'package:madebyhands/features/support/domain/repositories/support_repository.dart';
 
@@ -66,6 +68,12 @@ Future<void> initDependencies() async {
 void _initSharedData() {
   serviceLocator.registerLazySingleton(() => OrderActionsApi());
   serviceLocator.registerLazySingleton(() => UserModerationApi());
+  serviceLocator.registerLazySingleton<StoryRepository>(
+    () => FirestoreStoryRepository(
+      firestore: serviceLocator(),
+      storage: serviceLocator(),
+    ),
+  );
   serviceLocator.registerLazySingleton<SupportRepository>(
     () => FirestoreSupportRepository(firestore: serviceLocator()),
   );

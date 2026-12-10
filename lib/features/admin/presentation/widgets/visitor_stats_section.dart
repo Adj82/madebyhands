@@ -1,0 +1,120 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:madebyhands/core/theme/app_theme.dart';
+import 'package:madebyhands/features/admin/domain/entities/visitor_stats.dart';
+import 'package:madebyhands/features/admin/presentation/widgets/admin_stat_card.dart';
+
+/// "How many people visit us" block on the admin Overview.
+class VisitorStatsSection extends StatefulWidget {
+  const VisitorStatsSection({super.key});
+
+  @override
+  State<VisitorStatsSection> createState() => _VisitorStatsSectionState();
+}
+
+class _VisitorStatsSectionState extends State<VisitorStatsSection> {
+  final Stream<DocumentSnapshot<Map<String, dynamic>>> _total =
+      FirebaseFirestore.instance
+          .collection('site_stats')
+          .doc('total')
+          .snapshots();
+  final Stream<QuerySnapshot<Map<String, dynamic>>> _daily = FirebaseFirestore
+      .instance
+      .collection('site_stats_daily')
+      .orderBy(FieldPath.documentId, descending: true)
+      .limit(30)
+      .snapshots();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _total,
+      builder: (context, totalSnapshot) {
+        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: _daily,
+          builder: (context, dailySnapshot) {
+            if (totalSnapshot.hasError || dailySnapshot.hasError) {
+              return const Text(
+                'Visitor numbers could not be loaded.',
+                style: TextStyle(color: AppColors.mutedText),
+              );
+            }
+            final stats = VisitorStats.from(
+              total: totalSnapshot.data?.data(),
+              daily: {
+                for (final doc in dailySnapshot.data?.docs ?? const [])
+                  doc.id: doc.data(),
+              },
+              now: DateTime.now(),
+            );
+            final platforms = stats.platformsLast30Days.entries
+                .where((entry) => entry.value > 0)
+                .map((entry) => '${_platformLabel(entry.key)} ${entry.value}')
+                .join(' · ');
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Visitors',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 15,
+                  mainAxisSpacing: 15,
+                  childAspectRatio: 1.25,
+                  children: [
+                    AdminStatCard(
+                      title: 'People who ever visited',
+                      value: '${stats.totalVisitors}',
+                      icon: Icons.groups,
+                      color: Colors.indigo,
+                    ),
+                    AdminStatCard(
+                      title: 'Visitors today (${stats.newToday} new)',
+                      value: '${stats.today}',
+                      icon: Icons.today,
+                      color: Colors.teal,
+                    ),
+                    AdminStatCard(
+                      title: 'Visitors, last 7 days',
+                      value: '${stats.last7Days}',
+                      icon: Icons.date_range,
+                      color: Colors.deepOrange,
+                    ),
+                    AdminStatCard(
+                      title: 'Visitors, last 30 days',
+                      value: '${stats.last30Days}',
+                      icon: Icons.calendar_month,
+                      color: Colors.purple,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  platforms.isEmpty
+                      ? 'A returning person counts once per day.'
+                      : 'Last 30 days by device: $platforms. A returning person counts once per day.',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.mutedText,
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  static String _platformLabel(String key) => switch (key) {
+    'android' => 'Android',
+    'ios' => 'iOS',
+    'web' => 'Web',
+    _ => key,
+  };
+}

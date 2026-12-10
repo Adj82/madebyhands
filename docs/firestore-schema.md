@@ -16,7 +16,9 @@ repository mappers and `firestore.rules` enforce these fields. All amounts are
 - Users may change only `name`, `phone`, `email`, `updatedAt` on their own
   document. Managers may suspend/verify but never change roles; only super
   admins change roles.
-- Subcollections: `favorites/{productId}` and `addresses/{addressId}` (owner only).
+- Subcollections (owner only): `favorites/{productId}`, `addresses/{addressId}` and
+  `devices/{fcmToken}` (`token`, `platform`, `updatedAt` — push-notification
+  tokens; written by the app on sign-in, deleted on sign-out, read by the server).
 
 ## Creator profiles — `creator_profiles/{uid}` (public)
 
@@ -131,6 +133,33 @@ Both are `allow read, write: if false` for clients.
 inbox), `userId` (buyer inbox) or neither with `type: 'admin'` (admin bell;
 `category`, `targetId`). Owners may only flip `isRead` or delete their own.
 
+Phone (push) notifications are separate from this collection: the app asks
+`/api/send-push` to deliver through Firebase Cloud Messaging, and the API also
+pushes new/rejected orders itself. Announcements go through
+`/api/broadcast-push` to the FCM topic `announcements`.
+
+## Announcements — `broadcasts/{id}`
+
+History of admin announcements: `title`, `message`, `sentBy`, `sentByName`,
+`createdAt`. Written only by `/api/broadcast-push`; admins and managers read.
+
+## Stories & facts — `stories/{id}`
+
+The admin-written "Interesting Facts & Stories" shown on the buyer and creator
+home screens: `title`, `description`, `imageUrl` (Storage `stories/{id}/…`),
+`kind` (`story` | `fact`), `isPublished`, `sortOrder`, `createdAt`, `updatedAt`.
+Anyone signed in reads published entries; drafts and all writes are admin or
+manager only.
+
+## Visitor counts — `site_stats`, `site_stats_daily`, `site_visitors`
+
+Written only by `/api/track-visit` (the app sends a random install id once per
+launch; each id counts once per day, days are India Standard Time).
+`site_stats/total` → `uniqueVisitors`, `visitDays`;
+`site_stats_daily/{YYYY-MM-DD}` → `visitors`, `newVisitors`,
+`byPlatform.{android|ios|web}`; `site_visitors/{id}` is the dedupe record and
+is not readable by clients. Admins and managers read the first two.
+
 ## Support tickets — `support_tickets/{ticketId}`
 
 `userId`, `userRole`, `userName`, `subject`, `type`, `status` (`open` /
@@ -155,10 +184,11 @@ edited or deleted (see `firestore.rules`).
 - `action` — stable key such as `creator.verified`, `creator.rejected`,
   `creator.revoked`, `product.approved`, `product.rejected`, `category.added`,
   `category.deleted`, `category.reset`, `user.suspended`, `user.reinstated`,
-  `settings.fees_updated`, `order.rejected`, `order.refund_retried`,
+  `settings.fees_updated`, `story.created`, `story.updated`, `story.published`,
+  `story.deleted`, `announcement.sent`, `order.rejected`, `order.refund_retried`,
   `payout.released`, `access.granted`, `access.role_changed`
 - `category` — `creator` | `product` | `order` | `payout` | `category` | `user` |
-  `access` | `settings` (drives the filter chips)
+  `access` | `stories` | `announcement` | `settings` (drives the filter chips)
 - `summary` — plain-language sentence shown in the log
 - `targetId` — id of the affected document, when there is one
 - `createdAt` — server timestamp

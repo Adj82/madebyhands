@@ -1,6 +1,7 @@
 const { getFirebaseAdmin, requireUser } = require('../server/auth');
 const { applyCors, getRazorpayCredentials, readBody } = require('../server/http');
 const { refundPayment } = require('../server/razorpay');
+const { pushTo } = require('../server/push');
 
 const SUPER_ADMIN_EMAILS = [
   'adhirajjain364@gmail.com',
@@ -130,6 +131,12 @@ module.exports = async (req, res) => {
             createdAt: FieldValue.serverTimestamp(),
             isRead: false,
           });
+          await pushTo(admin, firestore, order.creatorId, {
+            title: 'Order rejected',
+            message: `Order #${orderId.slice(-6).toUpperCase()} was rejected by an admin. Reason: ${reason}`,
+            category: 'order',
+            targetId: orderId,
+          });
         } else if (!isAdmin) {
           await firestore.collection('notifications').add({
             type: 'admin',
@@ -139,6 +146,12 @@ module.exports = async (req, res) => {
             targetId: orderId,
             createdAt: FieldValue.serverTimestamp(),
             isRead: false,
+          });
+          await pushTo(admin, firestore, 'admin', {
+            title: 'Order rejected by creator',
+            message: `Order #${orderId.slice(-6).toUpperCase()} was rejected by its creator. Reason: ${reason}`,
+            category: 'order_rejected',
+            targetId: orderId,
           });
         }
       } catch (notifyError) {

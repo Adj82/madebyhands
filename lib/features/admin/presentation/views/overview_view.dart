@@ -5,6 +5,7 @@ import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_bloc.dart';
 import 'package:madebyhands/features/admin/presentation/bloc/admin_cubit.dart';
 import 'package:madebyhands/features/admin/presentation/widgets/admin_stat_card.dart';
+import 'package:madebyhands/features/admin/presentation/widgets/visitor_stats_section.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
 
 class OverviewView extends StatefulWidget {
@@ -104,6 +105,8 @@ class _OverviewViewState extends State<OverviewView> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 30),
+                      const VisitorStatsSection(),
                       const SizedBox(height: 30),
                       Row(
                         children: [

@@ -8,7 +8,6 @@ import 'package:madebyhands/core/constants/image_upload.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:madebyhands/features/buyer/presentation/pages/story_detail_page.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_order.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_profile.dart';
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
@@ -17,9 +16,10 @@ import 'package:madebyhands/features/creator/presentation/pages/creator_onboardi
 import 'package:madebyhands/features/creator/presentation/pages/creator_verification_page.dart';
 import 'package:madebyhands/features/creator/presentation/widgets/creator_image_crop_dialog.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
+import 'package:madebyhands/features/stories/presentation/stories_section.dart';
+import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import 'package:madebyhands/init_dependencies.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 class CreatorHomeView extends StatefulWidget {
   final CreatorProfile profile;
@@ -61,7 +61,10 @@ class _CreatorHomeViewState extends State<CreatorHomeView> {
             const SizedBox(height: 10),
             _PerformanceSummary(orders: _orders),
             const SizedBox(height: 24),
-            const _HistoricalArtSection(),
+            const StoriesSection(
+              title: 'Interesting Facts and Stories',
+              height: 200,
+            ),
           ],
         );
       },
@@ -783,251 +786,6 @@ class _StatCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _HistoricalArtSection extends StatefulWidget {
-  const _HistoricalArtSection();
-
-  @override
-  State<_HistoricalArtSection> createState() => _HistoricalArtSectionState();
-}
-
-class _HistoricalArtSectionState extends State<_HistoricalArtSection> {
-  late final PageController _storyPageController;
-  static const int _initialStoryPage = 1000;
-
-  final List<Map<String, String>> _stories = const [
-    {
-      'title': 'The Story of Madhubani Art',
-      'description':
-          'Madhubani art is a traditional Indian art form that originated in the Mithila region of Bihar. It is believed to have begun during the time of King Janaka, who asked artists to decorate the kingdom for the wedding of his daughter, Sita, to Lord Rama. Traditionally, women painted these beautiful designs on the walls and floors of their homes during festivals and special occasions. The paintings feature vibrant colours, geometric patterns, flowers, animals, and scenes from mythology. Today, Madhubani art is recognised worldwide and represents India\'s rich cultural heritage and creativity.',
-      'image':
-          'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?q=80&w=800&auto=format&fit=crop',
-    },
-    {
-      'title': 'The Heritage of Phulkari',
-      'description':
-          'Phulkari is a traditional embroidery art that originated in the Punjab region of India and Pakistan. The word Phulkari means “flower work,” reflecting its beautiful floral designs. Traditionally, women embroidered colourful patterns on cotton fabric using bright silk threads. This art was an important part of Punjabi culture and was used to decorate dupattas, shawls, and wedding garments. Phulkari embroidery was passed down through generations, with mothers teaching their daughters the skill. Each design represented love, happiness, and cultural identity. Today, Phulkari is celebrated worldwide and continues to preserve the rich heritage and artistic traditions of Punjab.',
-      'image':
-          'https://images.unsplash.com/photo-1606744888344-493238951221?q=80&w=800&auto=format&fit=crop',
-    },
-    {
-      'title': 'Royal Terracotta & Pottery',
-      'description':
-          'Terracotta and pottery are among the oldest forms of traditional Indian art, reflecting the country\'s rich cultural heritage. Terracotta, meaning “baked earth,” is created by shaping natural clay and firing it at high temperatures. Indian artisans have used this technique for centuries to make decorative objects, sculptures, utensils, and architectural ornaments. Royal terracotta pottery is admired for its intricate designs, elegant shapes, and earthy colours. Traditionally, pottery was used in royal palaces, religious ceremonies, and everyday life. Today, skilled craftsmen continue to preserve this heritage by creating beautiful handmade pieces that celebrate India\'s artistic traditions and craftsmanship.',
-      'image':
-          'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?q=80&w=800&auto=format&fit=crop',
-    },
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _storyPageController = PageController(
-      initialPage: _initialStoryPage * _stories.length,
-    );
-  }
-
-  @override
-  void dispose() {
-    _storyPageController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Interesting Facts and Stories',
-          style: GoogleFonts.montserrat(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF8B261D),
-          ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 200,
-          child: PageView.builder(
-            controller: _storyPageController,
-            itemBuilder: (context, index) {
-              final story = _stories[index % _stories.length];
-              return _buildStoryCard(story);
-            },
-          ),
-        ),
-        const SizedBox(height: 8),
-        Center(
-          child: AnimatedBuilder(
-            animation: _storyPageController,
-            builder: (context, child) {
-              final page = _storyPageController.hasClients &&
-                      _storyPageController.page != null
-                  ? _storyPageController.page!
-                  : (_initialStoryPage * _stories.length).toDouble();
-              final activeIndex = (page.round()) % _stories.length;
-              return AnimatedSmoothIndicator(
-                activeIndex: activeIndex,
-                count: _stories.length,
-                effect: const ExpandingDotsEffect(
-                  activeDotColor: Color(0xFF8B261D),
-                  dotColor: Color(0xFFE2D0B5),
-                  dotHeight: 7,
-                  dotWidth: 7,
-                  expansionFactor: 2.5,
-                  spacing: 6,
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStoryCard(Map<String, String> story) {
-    void openStoryDetail() {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => StoryDetailPage(story: story),
-        ),
-      );
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(right: 12, bottom: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFAF6EE),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: GestureDetector(
-          onTap: openStoryDetail,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Image.network(
-                  story['image']!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stack) => Container(
-                    color: AppColors.outline,
-                    child: const Icon(Icons.brush, size: 40, color: AppColors.mutedText),
-                  ),
-                ),
-              ),
-              Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black.withValues(alpha: 0.3),
-                        Colors.black.withValues(alpha: 0.85),
-                      ],
-                      stops: const [0.3, 0.65, 1.0],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 14,
-                right: 14,
-                bottom: 14,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final desc = story['description'] ?? '';
-                    final descStyle = GoogleFonts.montserrat(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.white.withValues(alpha: 0.90),
-                      height: 1.3,
-                    );
-
-                    bool isOverflowing = false;
-                    if (desc.isNotEmpty) {
-                      final textPainter = TextPainter(
-                        text: TextSpan(text: desc, style: descStyle),
-                        maxLines: 2,
-                        textDirection: TextDirection.ltr,
-                      )..layout(maxWidth: constraints.maxWidth);
-                      isOverflowing = textPainter.didExceedMaxLines;
-                    }
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          story['title']!,
-                          style: GoogleFonts.montserrat(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            height: 1.2,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (desc.isNotEmpty) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            desc,
-                            style: descStyle,
-                            maxLines: 2,
-                            overflow: TextOverflow.clip,
-                          ),
-                          if (isOverflowing) ...[
-                            const SizedBox(height: 4),
-                            GestureDetector(
-                              onTap: openStoryDetail,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Read More',
-                                    style: GoogleFonts.montserrat(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(0xFFE2D0B5),
-                                      decoration: TextDecoration.underline,
-                                      decorationColor: const Color(0xFFE2D0B5),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  const Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 14,
-                                    color: Color(0xFFE2D0B5),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -21,7 +21,7 @@ their role.
 | --- | --- |
 | **Buyer** | Browse the home feed and categories, search and filter, view creator storefronts, save favourites, build a cart, pay with Razorpay, track orders, leave reviews, raise support tickets, manage addresses and delete their account. |
 | **Creator** | Onboard and get verified, list products (photos, customisation options, stock, publish or unpublish), fulfil orders with courier and consignment details, reject and refund orders, see earnings, manage payout details and read notifications. |
-| **Admin** | Verify creators, approve products, manage orders (reject and refund, retry failed refunds), users, categories and support. Super admins also release payouts, set platform fees and manage admin roles. |
+| **Admin** | Verify creators, approve products, manage orders (reject and refund, retry failed refunds), users, categories and support; write the home-screen stories and facts, send announcements to every phone and see how many people visit. Super admins also release payouts, set platform fees and manage admin roles. |
 
 ## Screenshots
 
@@ -153,6 +153,7 @@ gcloud storage buckets update gs://madebyhands-77f87.firebasestorage.app --cors-
 ## Documentation
 
 - [`docs/firestore-schema.md`](docs/firestore-schema.md) is the shared data contract between the panels.
+- [`docs/play-store-release.md`](docs/play-store-release.md) is the Google Play release guide.
 - [`docs/buyer-firestore-schema.md`](docs/buyer-firestore-schema.md) is the buyer-facing contract.
 - [`docs/daily-log.md`](docs/daily-log.md) records daily team changes and integration notes.
 - [`CLAUDE.md`](CLAUDE.md) holds detailed architecture and convention notes for working in this codebase.
@@ -161,7 +162,7 @@ gcloud storage buckets update gs://madebyhands-77f87.firebasestorage.app --cors-
 
 Before publishing to Google Play or the App Store:
 
-- [ ] Sign release builds with a release keystore (they are still signed with the debug key).
+- [ ] Create the upload keystore and `android/key.properties` so release bundles are signed (`flutter build appbundle` refuses to run without it). Steps: [`docs/play-store-release.md`](docs/play-store-release.md).
 - [ ] Change the iOS bundle ID from `com.example.madebyhands` to `shop.madebyhands.app` and register the iOS app in Firebase.
 - [ ] Add the release keystore's SHA fingerprints (and Play App Signing's, once on Google Play) to the Android app in Firebase.
 - [ ] Switch Razorpay from test to live keys and set `PAYMENT_API_BASE_URL` for the mobile builds.
