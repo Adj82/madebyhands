@@ -13,12 +13,14 @@ class SupportCenterPage extends StatefulWidget {
   /// Wraps the conversation page this screen pushes, so a panel with its own
   /// look (the buyer's parchment theme) carries it onto that route too.
   final Widget Function(Widget page)? pageWrapper;
+  final Widget? backButton;
 
   const SupportCenterPage({
     super.key,
     required this.user,
     required this.repository,
     this.pageWrapper,
+    this.backButton,
   });
 
   @override
@@ -33,7 +35,10 @@ class _SupportCenterPageState extends State<SupportCenterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Help & support')),
+      appBar: AppBar(
+        leading: widget.backButton,
+        title: const Text('Help & support'),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
         onPressed: _startingTicket ? null : _newTicket,
@@ -523,6 +528,7 @@ class _SupportCenterPageState extends State<SupportCenterPage> {
             repository: widget.repository,
             senderId: widget.user.uid,
             senderRole: widget.user.role,
+            backButton: widget.backButton,
           );
           return widget.pageWrapper?.call(page) ?? page;
         },
@@ -631,6 +637,7 @@ class SupportConversationPage extends StatefulWidget {
   final String senderId;
   final String senderRole;
   final bool canResolve;
+  final Widget? backButton;
 
   const SupportConversationPage({
     super.key,
@@ -639,6 +646,7 @@ class SupportConversationPage extends StatefulWidget {
     required this.senderId,
     required this.senderRole,
     this.canResolve = false,
+    this.backButton,
   });
 
   @override
@@ -705,6 +713,7 @@ class _SupportConversationPageState extends State<SupportConversationPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: widget.backButton,
         title: Text(
           widget.ticket.subject,
           maxLines: 1,

@@ -5,6 +5,7 @@ import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/domain/repositories/auth_repository.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 
 class BuyerAccountPage extends StatelessWidget {
@@ -144,7 +145,10 @@ class _BuyerAccountPageState extends State<_BuyerAccountBody> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Account settings')),
+    appBar: AppBar(
+      leading: const BuyerBackButton(),
+      title: const Text('Account settings'),
+    ),
     body: AbsorbPointer(
       absorbing: _busy,
       child: Form(

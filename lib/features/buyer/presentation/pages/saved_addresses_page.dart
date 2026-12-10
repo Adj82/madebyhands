@@ -6,6 +6,7 @@ import 'package:madebyhands/core/constants/indian_states.dart';
 import 'package:madebyhands/features/buyer/domain/entities/saved_address.dart';
 import 'package:madebyhands/features/buyer/domain/repositories/buyer_repository.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_state.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 
@@ -56,7 +57,10 @@ class _SavedAddressesPageState extends State<_SavedAddressesBody> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Saved addresses')),
+      appBar: AppBar(
+        leading: const BuyerBackButton(),
+        title: const Text('Saved addresses'),
+      ),
       body: StreamBuilder<List<SavedAddress>>(
         stream: _addresses,
         builder: (context, snapshot) {

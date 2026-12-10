@@ -11,6 +11,7 @@ import 'package:madebyhands/features/buyer/domain/repositories/buyer_repository.
 import 'package:madebyhands/features/buyer/presentation/pages/order_history_page.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/saved_addresses_page.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/product_thumbnail.dart';
 import 'package:madebyhands/features/orders/domain/entities/marketplace_order.dart';
@@ -319,7 +320,10 @@ class _CheckoutPageState extends State<_CheckoutBody> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Confirm order')),
+        appBar: AppBar(
+          leading: const BuyerBackButton(),
+          title: const Text('Confirm order'),
+        ),
         body: StreamBuilder<List<SavedAddress>>(
           stream: _addresses,
           builder: (context, snapshot) {

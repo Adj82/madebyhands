@@ -5,6 +5,7 @@ import 'package:madebyhands/features/buyer/domain/repositories/buyer_repository.
 import 'package:madebyhands/features/buyer/presentation/pages/order_detail_page.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_state.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
@@ -34,7 +35,10 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
     final userId = widget.userId;
     return BuyerBackground(
       child: Scaffold(
-        appBar: AppBar(title: const Text('My orders')),
+        appBar: AppBar(
+          leading: const BuyerBackButton(),
+          title: const Text('My orders'),
+        ),
         body: StreamBuilder<List<BuyerOrder>>(
           stream: _orders,
           builder: (context, snapshot) {

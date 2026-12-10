@@ -285,6 +285,8 @@ class _CreatorOnboardingPageState extends State<CreatorOnboardingPage> {
       context,
       targetSide: 'buyer',
       confirmColor: const Color(0xFF8B261D),
+      displayName: widget.user.name,
+      email: widget.user.email,
     );
     if (!confirmed || !mounted) return;
     try {

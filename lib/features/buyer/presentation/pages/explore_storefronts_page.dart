@@ -6,6 +6,7 @@ import 'package:madebyhands/features/buyer/domain/entities/public_creator.dart';
 import 'package:madebyhands/features/buyer/presentation/bloc/buyer_bloc.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/public_creator_storefront_page.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
+import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_empty_state.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 
@@ -46,7 +47,10 @@ class _ExploreStorefrontsPageState extends State<ExploreStorefrontsPage> {
   Widget build(BuildContext context) {
     return BuyerBackground(
       child: Scaffold(
-        appBar: AppBar(title: const Text('Creator Storefronts')),
+        appBar: AppBar(
+          leading: const BuyerBackButton(),
+          title: const Text('Creator Storefronts'),
+        ),
         body: BlocBuilder<BuyerBloc, BuyerState>(
           buildWhen: (previous, current) =>
               previous.creators != current.creators,
