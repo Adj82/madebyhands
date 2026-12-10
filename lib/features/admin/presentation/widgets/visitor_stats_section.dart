@@ -8,6 +8,21 @@ import 'package:madebyhands/features/admin/presentation/widgets/admin_stat_card.
 class VisitorStatsSection extends StatefulWidget {
   const VisitorStatsSection({super.key});
 
+  /// Says why the numbers are missing, so the fix is obvious.
+  @visibleForTesting
+  static String loadErrorMessage(Object error) {
+    final code = error is FirebaseException ? error.code : '';
+    return switch (code) {
+      'permission-denied' =>
+        'Visitor numbers are blocked by the Firestore rules. Deploy the latest '
+            'rules (firebase deploy --only firestore:rules) and reopen this page.',
+      'unavailable' =>
+        'Visitor numbers could not be loaded. Check your internet connection.',
+      '' => 'Visitor numbers could not be loaded.',
+      _ => 'Visitor numbers could not be loaded ($code).',
+    };
+  }
+
   @override
   State<VisitorStatsSection> createState() => _VisitorStatsSectionState();
 }
@@ -18,11 +33,17 @@ class _VisitorStatsSectionState extends State<VisitorStatsSection> {
           .collection('site_stats')
           .doc('total')
           .snapshots();
+  // Day documents are named YYYY-MM-DD, so an ascending range on the id
+  // selects the last 30 days without needing any Firestore index.
   final Stream<QuerySnapshot<Map<String, dynamic>>> _daily = FirebaseFirestore
       .instance
       .collection('site_stats_daily')
-      .orderBy(FieldPath.documentId, descending: true)
-      .limit(30)
+      .where(
+        FieldPath.documentId,
+        isGreaterThanOrEqualTo: VisitorStats.dayKey(
+          DateTime.now().subtract(const Duration(days: 29)),
+        ),
+      )
       .snapshots();
 
   @override
@@ -33,10 +54,11 @@ class _VisitorStatsSectionState extends State<VisitorStatsSection> {
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: _daily,
           builder: (context, dailySnapshot) {
-            if (totalSnapshot.hasError || dailySnapshot.hasError) {
-              return const Text(
-                'Visitor numbers could not be loaded.',
-                style: TextStyle(color: AppColors.mutedText),
+            final error = totalSnapshot.error ?? dailySnapshot.error;
+            if (error != null) {
+              return Text(
+                VisitorStatsSection.loadErrorMessage(error),
+                style: const TextStyle(color: AppColors.mutedText),
               );
             }
             final stats = VisitorStats.from(

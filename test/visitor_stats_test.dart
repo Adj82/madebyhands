@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:madebyhands/core/services/visit_tracker.dart';
 import 'package:madebyhands/features/admin/domain/entities/visitor_stats.dart';
+import 'package:madebyhands/features/admin/presentation/widgets/visitor_stats_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingAdapter implements HttpClientAdapter {
@@ -16,9 +18,13 @@ class _RecordingAdapter implements HttpClientAdapter {
   ) async {
     requests.add(options);
     if (fail) throw DioException(requestOptions: options, message: 'offline');
-    return ResponseBody.fromString('{"counted":true}', 200, headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    });
+    return ResponseBody.fromString(
+      '{"counted":true}',
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
   }
 
   @override
@@ -26,6 +32,8 @@ class _RecordingAdapter implements HttpClientAdapter {
 }
 
 void main() {
+  _errorMessageTests();
+
   group('VisitorStats', () {
     // 10:00 IST on 2026-12-10.
     final now = DateTime.utc(2026, 12, 10, 4, 30);
@@ -35,8 +43,15 @@ void main() {
         total: {'uniqueVisitors': 120},
         now: now,
         daily: {
-          '2026-12-10': {'visitors': 5, 'newVisitors': 2, 'byPlatform': {'android': 4, 'web': 1}},
-          '2026-12-04': {'visitors': 3, 'byPlatform': {'android': 3}},
+          '2026-12-10': {
+            'visitors': 5,
+            'newVisitors': 2,
+            'byPlatform': {'android': 4, 'web': 1},
+          },
+          '2026-12-04': {
+            'visitors': 3,
+            'byPlatform': {'android': 3},
+          },
           '2026-12-03': {'visitors': 7},
           '2026-11-11': {'visitors': 9},
           '2026-11-10': {'visitors': 100},
@@ -60,7 +75,10 @@ void main() {
     test('days roll over at midnight India time, not UTC', () {
       // 19:00 UTC on Dec 10 is already Dec 11 in India.
       expect(VisitorStats.dayKey(DateTime.utc(2026, 12, 10, 19)), '2026-12-11');
-      expect(VisitorStats.dayKey(DateTime.utc(2026, 12, 10, 18, 29)), '2026-12-10');
+      expect(
+        VisitorStats.dayKey(DateTime.utc(2026, 12, 10, 18, 29)),
+        '2026-12-10',
+      );
     });
   });
 
@@ -79,7 +97,10 @@ void main() {
       final adapter = _RecordingAdapter();
       final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
         ..httpClientAdapter = adapter;
-      await VisitTracker.record(dio: dio, prefs: await SharedPreferences.getInstance());
+      await VisitTracker.record(
+        dio: dio,
+        prefs: await SharedPreferences.getInstance(),
+      );
 
       expect(adapter.requests.single.path, '/api/track-visit');
       final data = adapter.requests.single.data as Map;
@@ -92,8 +113,38 @@ void main() {
       final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
         ..httpClientAdapter = adapter;
       await expectLater(
-        VisitTracker.record(dio: dio, prefs: await SharedPreferences.getInstance()),
+        VisitTracker.record(
+          dio: dio,
+          prefs: await SharedPreferences.getInstance(),
+        ),
         completes,
+      );
+    });
+  });
+}
+
+void _errorMessageTests() {
+  group('VisitorStatsSection.loadErrorMessage', () {
+    test('points at the rules when Firestore denies the read', () {
+      final message = VisitorStatsSection.loadErrorMessage(
+        FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'),
+      );
+      expect(message, contains('firebase deploy --only firestore:rules'));
+    });
+
+    test('names other Firestore error codes', () {
+      expect(
+        VisitorStatsSection.loadErrorMessage(
+          FirebaseException(
+            plugin: 'cloud_firestore',
+            code: 'failed-precondition',
+          ),
+        ),
+        contains('failed-precondition'),
+      );
+      expect(
+        VisitorStatsSection.loadErrorMessage(StateError('x')),
+        'Visitor numbers could not be loaded.',
       );
     });
   });
