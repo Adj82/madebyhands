@@ -56,6 +56,7 @@ class FakeStoryRepository implements StoryRepository {
       imageUrl: imageBytes != null ? 'uploaded' : story.imageUrl,
       kind: story.kind,
       isPublished: story.isPublished,
+      isDraft: story.isDraft,
       sortOrder: story.sortOrder,
     );
     _stories.removeWhere((s) => s.id == id);

@@ -83,6 +83,7 @@ abstract interface class CreatorRemoteDataSource {
     String status, {
     String? consignmentNumber,
     String? carrierName,
+    List<Uint8List> dispatchPhotos = const [],
   });
 
   Stream<List<CreatorNotificationModel>> watchNotifications(String uid);
@@ -381,11 +382,25 @@ class CreatorRemoteDataSourceImpl implements CreatorRemoteDataSource {
     String status, {
     String? consignmentNumber,
     String? carrierName,
+    List<Uint8List> dispatchPhotos = const [],
   }) async {
     final stored = OrderStatus.storedValue(status);
+    // Photos first: if an upload fails the order is left unchanged.
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final photoUrls = <String>[];
+    for (var i = 0; i < dispatchPhotos.length; i++) {
+      final snapshot = await firebaseStorage
+          .ref('order_dispatch/$orderId/packed_${stamp}_$i.jpg')
+          .putData(dispatchPhotos[i], _imageMetadata);
+      photoUrls.add(await snapshot.ref.getDownloadURL());
+    }
     await firestore.collection('orders').doc(orderId).update({
       'status': stored,
       'updatedAt': FieldValue.serverTimestamp(),
+      // When each step happened, for the buyer's timeline.
+      'statusTimes.${OrderStatus.normalize(stored)}':
+          FieldValue.serverTimestamp(),
+      if (photoUrls.isNotEmpty) 'dispatchPhotos': photoUrls,
       if (consignmentNumber != null && consignmentNumber.trim().isNotEmpty)
         'consignmentNumber': consignmentNumber.trim(),
       if (carrierName != null && carrierName.trim().isNotEmpty)
@@ -394,37 +409,24 @@ class CreatorRemoteDataSourceImpl implements CreatorRemoteDataSource {
         'deliveredAt': FieldValue.serverTimestamp(),
     });
 
+    // Tell the buyer. Their in-app notification list is built from the order
+    // itself, so only the phone notification is sent here.
     try {
       final orderDoc = await firestore.collection('orders').doc(orderId).get();
-      if (orderDoc.exists) {
-        final data = orderDoc.data();
-        final buyerUid =
-            data?['buyerUid'] as String? ?? data?['userId'] as String? ?? '';
-        final shortId = data?['shortId'] as String? ?? '';
-        final displayStatus = OrderStatus.label(stored);
-        if (buyerUid.isNotEmpty) {
-          final msg =
-              'Order #${shortId.isNotEmpty ? shortId : orderId} status changed to $displayStatus.';
-          await firestore.collection('notifications').add({
-            'userId': buyerUid,
-            'creatorUid': buyerUid,
-            'type': 'order',
-            'category': 'order',
-            'title': 'Order Status Updated',
-            'message': msg,
-            'targetId': orderId,
-            'createdAt': FieldValue.serverTimestamp(),
-            'isRead': false,
-          });
-          NotificationMessagingService.sendPushNotification(
-            targetUserId: buyerUid,
-            title: 'Order Status Updated',
-            message: msg,
-            category: 'order',
-            targetId: orderId,
-          );
-        }
-      }
+      final data = orderDoc.data();
+      final buyerId = data?['buyerId'] as String? ?? '';
+      final push = OrderStatus.buyerPush(stored);
+      if (buyerId.isEmpty || push == null) return;
+      final shortId = orderId.length > 6
+          ? orderId.substring(orderId.length - 6).toUpperCase()
+          : orderId.toUpperCase();
+      NotificationMessagingService.sendPushNotification(
+        targetUserId: buyerId,
+        title: push.title,
+        message: 'Order #$shortId: ${push.message}',
+        category: 'order',
+        targetId: orderId,
+      );
     } catch (_) {}
   }
 

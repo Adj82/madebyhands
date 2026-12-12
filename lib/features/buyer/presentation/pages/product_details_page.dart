@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:madebyhands/core/constants/share_links.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product_review.dart';
@@ -112,9 +113,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
 
   Future<void> _shareProduct(BuildContext shareButtonContext) async {
     final product = widget.product;
-    final productLink = Uri.https('www.madebyhands.shop', '/', {
-      'product': product.id,
-    });
+    final productLink = ShareLinks.product(product.id);
     final renderBox = shareButtonContext.findRenderObject() as RenderBox?;
 
     try {
@@ -631,6 +630,7 @@ class _CustomizationChoice extends StatelessWidget {
                   customization.images[index],
                   width: 72,
                   height: 72,
+                  cacheWidth: 216,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(
                     width: 72,

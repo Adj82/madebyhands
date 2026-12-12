@@ -233,6 +233,11 @@ class _ProfileCard extends StatelessWidget {
 /// stored them on the public profile, which is used as a fallback.
 Future<void> showVerificationDocuments(BuildContext context, CreatorProfile profile) {
   final adminBloc = context.read<AdminBloc>();
+  // Fetched once; reading inside the builder would repeat on every redraw.
+  final documents = FirebaseFirestore.instance
+      .collection('creator_verifications')
+      .doc(profile.uid)
+      .get();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -244,10 +249,7 @@ Future<void> showVerificationDocuments(BuildContext context, CreatorProfile prof
     builder: (sheetContext) => SizedBox(
       height: MediaQuery.sizeOf(sheetContext).height * 0.85,
       child: FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        future: FirebaseFirestore.instance
-            .collection('creator_verifications')
-            .doc(profile.uid)
-            .get(),
+        future: documents,
         builder: (context, snapshot) {
           final data = snapshot.data?.data() ?? const <String, dynamic>{};
           String field(String key, String fallback) {

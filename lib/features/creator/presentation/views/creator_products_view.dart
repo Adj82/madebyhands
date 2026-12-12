@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:madebyhands/core/constants/share_links.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_product.dart';
@@ -309,9 +310,7 @@ class _ProductTile extends StatelessWidget {
   );
 
   Future<void> _shareProduct(BuildContext context) async {
-    final productLink = Uri.https('www.madebyhands.shop', '/', {
-      'product': product.id,
-    });
+    final productLink = ShareLinks.product(product.id);
     final renderBox = context.findRenderObject() as RenderBox?;
 
     try {

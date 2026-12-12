@@ -50,17 +50,33 @@ void main() {
     test('toMap writes only the editable fields', () {
       const story = Story(id: 'x', title: 'T', description: 'D', imageUrl: 'u');
       expect(story.toMap().keys.toSet(), {
-        'title', 'description', 'imageUrl', 'kind', 'isPublished', 'sortOrder',
+        'title',
+        'description',
+        'imageUrl',
+        'kind',
+        'isPublished',
+        'isDraft',
+        'sortOrder',
       });
     });
 
     test('compare sorts by sortOrder, then oldest first', () {
       final list = [
         Story(id: 'c', title: 'c', description: '', sortOrder: 2),
-        Story(id: 'b', title: 'b', description: '', sortOrder: 1,
-            createdAt: DateTime(2026, 2)),
-        Story(id: 'a', title: 'a', description: '', sortOrder: 1,
-            createdAt: DateTime(2026, 1)),
+        Story(
+          id: 'b',
+          title: 'b',
+          description: '',
+          sortOrder: 1,
+          createdAt: DateTime(2026, 2),
+        ),
+        Story(
+          id: 'a',
+          title: 'a',
+          description: '',
+          sortOrder: 1,
+          createdAt: DateTime(2026, 1),
+        ),
       ]..sort(Story.compare);
       expect(list.map((s) => s.id), ['a', 'b', 'c']);
     });
@@ -115,7 +131,11 @@ void main() {
       expect(find.text('Interesting Facts & Stories'), findsNothing);
 
       await repository.save(
-        const Story(id: '', title: 'Warli painting', description: 'Tribal art.'),
+        const Story(
+          id: '',
+          title: 'Warli painting',
+          description: 'Tribal art.',
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -155,7 +175,12 @@ void main() {
         tester,
         stories: const [
           Story(id: 'a', title: 'Live one', description: 'x'),
-          Story(id: 'b', title: 'Draft one', description: 'x', isPublished: false),
+          Story(
+            id: 'b',
+            title: 'Draft one',
+            description: 'x',
+            isPublished: false,
+          ),
         ],
       );
       expect(find.text('Live one'), findsOneWidget);
@@ -209,6 +234,88 @@ void main() {
       await tester.pump();
       expect(find.text('Please add a cover picture.'), findsOneWidget);
       expect(repository.stories.length, 2);
+    });
+
+    testWidgets('leaving a new entry keeps it as a draft', (tester) async {
+      final repository = await pump(tester);
+      await tester.tap(find.text('New entry'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Title'),
+        'Half-written idea',
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      final draft = repository.stories.last;
+      expect(draft.isDraft, isTrue);
+      expect(draft.isPublished, isFalse);
+      expect(draft.title, 'Half-written idea');
+      expect(find.text('Story · Draft — tap to finish'), findsOneWidget);
+      expect(
+        find.text('Saved as a draft. Tap it to carry on editing.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('leaving without typing anything saves nothing', (
+      tester,
+    ) async {
+      final repository = await pump(tester);
+      await tester.tap(find.text('New entry'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(repository.stories, hasLength(2));
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('a draft can be resumed and published', (tester) async {
+      final repository = await pump(
+        tester,
+        stories: const [
+          Story(
+            id: 'd1',
+            title: 'Warli art',
+            description: 'Tribal wall paintings.',
+            imageUrl: 'https://example.test/warli.jpg',
+            isPublished: false,
+            isDraft: true,
+          ),
+        ],
+      );
+      expect(find.byType(Switch), findsNothing);
+      await tester.tap(find.text('Warli art'));
+      await tester.pumpAndSettle();
+      expect(find.text('Finish draft'), findsOneWidget);
+      expect(find.text('Tribal wall paintings.'), findsOneWidget);
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      final story = repository.stories.single;
+      expect(story.isDraft, isFalse);
+      expect(story.isPublished, isTrue);
+    });
+
+    testWidgets('unsaved edits to a live entry ask before leaving', (
+      tester,
+    ) async {
+      final repository = await pump(tester);
+      await tester.tap(find.text('The Story of Madhubani Art'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Title'),
+        'Changed title',
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save your changes?'), findsOneWidget);
+
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(repository.stories.first.title, 'The Story of Madhubani Art');
+      expect(repository.stories.first.isDraft, isFalse);
     });
   });
 }

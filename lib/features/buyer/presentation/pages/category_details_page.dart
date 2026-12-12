@@ -37,6 +37,7 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
   bool _showSearch = false;
   String _query = '';
   String _subcategory = 'All';
+  bool _inStockOnly = false;
   double _leftCorner = _cornerRadius;
   double _rightCorner = _cornerRadius;
 
@@ -217,6 +218,7 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
                   ),
                 )
                 .where(_matchesSubcategory)
+                .where((product) => !_inStockOnly || product.inStock)
                 .where(
                   (product) =>
                       normalizedQuery.isEmpty ||
@@ -277,16 +279,22 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
       ),
       child: Column(
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              '${products.length} ${products.length == 1 ? 'item' : 'items'}',
-              style: GoogleFonts.montserrat(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF5A4438),
+          Row(
+            children: [
+              InStockFilterChip(
+                selected: _inStockOnly,
+                onChanged: (value) => setState(() => _inStockOnly = value),
               ),
-            ),
+              const Spacer(),
+              Text(
+                '${products.length} ${products.length == 1 ? 'item' : 'items'}',
+                style: GoogleFonts.montserrat(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF5A4438),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           if (state.isLoadingProducts && state.products.isEmpty)
@@ -301,12 +309,16 @@ class _CategoryDetailsPageState extends State<CategoryDetailsPage> {
               constraints: const BoxConstraints(minHeight: 260),
               child: _EmptyCategory(
                 category: widget.categoryTitle,
-                hasSearch: normalizedQuery.isNotEmpty || _subcategory != 'All',
+                hasSearch:
+                    normalizedQuery.isNotEmpty ||
+                    _subcategory != 'All' ||
+                    _inStockOnly,
                 onClear: () {
                   _searchController.clear();
                   setState(() {
                     _query = '';
                     _subcategory = 'All';
+                    _inStockOnly = false;
                   });
                 },
               ),

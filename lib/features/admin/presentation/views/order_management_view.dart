@@ -9,6 +9,7 @@ import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/admin/domain/entities/admin_log_entry.dart';
 import 'package:madebyhands/features/admin/domain/repositories/admin_log_repository.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
+import 'package:madebyhands/features/orders/presentation/order_photo_gallery.dart';
 import 'package:madebyhands/init_dependencies.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -218,6 +219,12 @@ class _AdminOrder {
 
   String? get carrierName => data['carrierName'] as String?;
   String? get consignmentNumber => data['consignmentNumber'] as String?;
+
+  /// Photos of the packed item the creator took at dispatch.
+  List<String> get dispatchPhotos =>
+      (data['dispatchPhotos'] as List<dynamic>? ?? const [])
+          .whereType<String>()
+          .toList();
 
   /// An explicit `trackingUrl` field if one was stored, otherwise a tracking
   /// page derived from the carrier + consignment number (see
@@ -587,6 +594,16 @@ class _OrderTileState extends State<_OrderTile> {
                 ],
               ),
             ),
+          if (order.dispatchPhotos.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Packed item photos (from the creator)',
+              style: TextStyle(fontSize: 13, color: AppColors.mutedText),
+            ),
+            const SizedBox(height: 6),
+            OrderPhotoGallery(photos: order.dispatchPhotos, size: 68),
+            const SizedBox(height: 4),
+          ],
           if ((order.data['rejectionReason'] as String?)?.isNotEmpty == true)
             _infoLine('Rejection reason', order.data['rejectionReason'] as String, isError: true),
           const SizedBox(height: 14),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,7 @@ import 'package:madebyhands/init_dependencies.dart';
 
 class _FakeCreatorRepository implements CreatorRepository {
   final List<CreatorOrder> orders;
-  final updates = <({String orderId, String status})>[];
+  final updates = <({String orderId, String status, int photos})>[];
 
   _FakeCreatorRepository(this.orders);
 
@@ -28,8 +29,13 @@ class _FakeCreatorRepository implements CreatorRepository {
     String status, {
     String? consignmentNumber,
     String? carrierName,
+    List<Uint8List> dispatchPhotos = const [],
   }) async {
-    updates.add((orderId: orderId, status: status));
+    updates.add((
+      orderId: orderId,
+      status: status,
+      photos: dispatchPhotos.length,
+    ));
     return right(null);
   }
 
@@ -143,5 +149,135 @@ void main() {
 
     expect(repository.updates, isEmpty);
     expect(tester.takeException(), isNull);
+  });
+
+  group('dispatching an order', () {
+    // A valid 1×1 PNG, so the thumbnail has real image bytes.
+    final pixel = Uint8List.fromList(const [
+      137,
+      80,
+      78,
+      71,
+      13,
+      10,
+      26,
+      10,
+      0,
+      0,
+      0,
+      13,
+      73,
+      72,
+      68,
+      82,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      8,
+      6,
+      0,
+      0,
+      0,
+      31,
+      21,
+      196,
+      137,
+      0,
+      0,
+      0,
+      13,
+      73,
+      68,
+      65,
+      84,
+      120,
+      156,
+      99,
+      248,
+      15,
+      4,
+      0,
+      9,
+      251,
+      3,
+      253,
+      227,
+      85,
+      242,
+      156,
+      0,
+      0,
+      0,
+      0,
+      73,
+      69,
+      78,
+      68,
+      174,
+      66,
+      96,
+      130,
+    ]);
+
+    setUp(() => pickDispatchPhotos = (_, limit) async => [pixel]);
+    tearDown(() => pickDispatchPhotos = null);
+
+    Future<void> fillDispatchDetails(WidgetTester tester) async {
+      await tester.tap(find.text('Mark as In-Transit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Consignment / Reference Number *'),
+        'SP123456789IN',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Confirm Consignment Number *'),
+        'SP123456789IN',
+      );
+      await tester.tap(find.text('Select Courier Partner'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Blue Dart').last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> confirm(WidgetTester tester) async {
+      final button = find.text('Confirm & Move to In-Transit');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('needs at least one packed-item photo', (tester) async {
+      await openOrder(tester, 'processing');
+      await fillDispatchDetails(tester);
+      await confirm(tester);
+
+      expect(
+        find.text('Add at least one photo of the packed item.'),
+        findsOneWidget,
+      );
+      expect(repository.updates, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('sends the photos with the dispatch details', (tester) async {
+      await openOrder(tester, 'processing');
+      await fillDispatchDetails(tester);
+      final takePhoto = find.text('Take photo');
+      await tester.ensureVisible(takePhoto);
+      await tester.tap(takePhoto);
+      await tester.pumpAndSettle();
+      expect(find.text('Photos of the packed item * (1/4)'), findsOneWidget);
+
+      await confirm(tester);
+      expect(repository.updates, hasLength(1));
+      expect(repository.updates.single.status, 'In-Transit');
+      expect(repository.updates.single.photos, 1);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

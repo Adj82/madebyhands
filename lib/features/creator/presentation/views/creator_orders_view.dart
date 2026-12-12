@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:madebyhands/core/constants/couriers.dart';
 import 'package:madebyhands/core/error/failures.dart';
@@ -9,8 +11,15 @@ import 'package:madebyhands/features/creator/domain/entities/creator_order.dart'
 import 'package:madebyhands/features/creator/domain/entities/creator_profile.dart';
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
 import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
+import 'package:madebyhands/features/creator/presentation/widgets/dispatch_photo_picker.dart';
+import 'package:madebyhands/features/orders/presentation/order_photo_gallery.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
 import 'package:madebyhands/init_dependencies.dart';
+
+/// Replaced in tests, where the system photo picker can't open.
+@visibleForTesting
+Future<List<Uint8List>> Function(ImageSource source, int limit)?
+pickDispatchPhotos;
 
 class CreatorOrdersView extends StatefulWidget {
   final CreatorProfile profile;
@@ -532,6 +541,15 @@ class _OrderDetailSheet extends StatelessWidget {
                       _infoRow('Carrier', order.carrierName!),
                     if (order.consignmentNumber != null)
                       _infoRow('Consignment #', order.consignmentNumber!),
+                    if (order.dispatchPhotos.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Packed item photos',
+                        style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                      const SizedBox(height: 6),
+                      OrderPhotoGallery(photos: order.dispatchPhotos, size: 64),
+                    ],
                   ]),
                 ],
                 const SizedBox(height: 16),
@@ -728,6 +746,8 @@ class _OrderDetailSheet extends StatelessWidget {
     String? selectedCourier = kCourierOptions.contains(order.carrierName)
         ? order.carrierName
         : null;
+    var photos = <Uint8List>[];
+    String? photoError;
 
     final formKey = GlobalKey<FormState>();
 
@@ -755,7 +775,7 @@ class _OrderDetailSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Please enter consignment details and select a courier partner to move this order to In-Transit.',
+                    'Please enter consignment details, select a courier partner and add photos of the packed item to move this order to In-Transit.',
                     style: TextStyle(fontSize: 12, color: AppColors.mutedText),
                   ),
                   const SizedBox(height: 14),
@@ -839,6 +859,16 @@ class _OrderDetailSheet extends StatelessWidget {
                       return null;
                     },
                   ),
+                  const SizedBox(height: 16),
+                  DispatchPhotoPicker(
+                    photos: photos,
+                    errorText: photoError,
+                    pickPhotos: pickDispatchPhotos,
+                    onChanged: (value) => setDialogState(() {
+                      photos = value;
+                      photoError = null;
+                    }),
+                  ),
                 ],
               ),
             ),
@@ -849,7 +879,14 @@ class _OrderDetailSheet extends StatelessWidget {
               ),
               ElevatedButton(
                 onPressed: () {
-                  if (formKey.currentState!.validate()) {
+                  final formValid = formKey.currentState!.validate();
+                  if (photos.isEmpty) {
+                    setDialogState(
+                      () => photoError =
+                          'Add at least one photo of the packed item.',
+                    );
+                  }
+                  if (formValid && photos.isNotEmpty) {
                     context.read<CreatorBloc>().add(
                           CreatorUpdateOrderStatus(
                             orderId: order.id,
@@ -857,6 +894,7 @@ class _OrderDetailSheet extends StatelessWidget {
                             consignmentNumber:
                                 consignmentController.text.trim(),
                             carrierName: selectedCourier,
+                            dispatchPhotos: photos,
                           ),
                         );
                     Navigator.pop(dialogContext);

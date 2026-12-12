@@ -58,6 +58,7 @@ class CreatorBloc extends Bloc<CreatorEvent, CreatorState> {
           event.status,
           consignmentNumber: event.consignmentNumber,
           carrierName: event.carrierName,
+          dispatchPhotos: event.dispatchPhotos,
         ),
         success: 'Order updated.',
       ),

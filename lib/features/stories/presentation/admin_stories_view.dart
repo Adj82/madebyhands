@@ -42,7 +42,7 @@ class _AdminStoriesViewState extends State<AdminStoriesView> {
   }
 
   Future<void> _edit([Story? story, int nextOrder = 1]) async {
-    final saved = await showDialog<bool>(
+    final result = await showDialog<_EditorResult>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _StoryEditorDialog(
@@ -52,8 +52,15 @@ class _AdminStoriesViewState extends State<AdminStoriesView> {
         onLog: _log,
       ),
     );
-    if (saved == true) {
-      _toast(story == null ? 'Story added.' : 'Story updated.');
+    switch (result) {
+      case _EditorResult.saved:
+        _toast(
+          story == null || story.isDraft ? 'Story added.' : 'Story updated.',
+        );
+      case _EditorResult.draft:
+        _toast('Saved as a draft. Tap it to carry on editing.');
+      case _EditorResult.discarded || null:
+        break;
     }
   }
 
@@ -209,6 +216,7 @@ class _AdminStoriesViewState extends State<AdminStoriesView> {
                 child: story.imageUrl.startsWith('http')
                     ? Image.network(
                         story.imageUrl,
+                        cacheWidth: 156,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => const ColoredBox(
                           color: AppColors.outline,
@@ -222,20 +230,24 @@ class _AdminStoriesViewState extends State<AdminStoriesView> {
               ),
             ),
             title: Text(
-              story.title,
+              story.title.isEmpty ? 'Untitled draft' : story.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             subtitle: Text(
-              '${story.kind.label} · ${story.isPublished ? 'Visible' : 'Hidden'}',
+              story.isDraft
+                  ? '${story.kind.label} · Draft — tap to finish'
+                  : '${story.kind.label} · ${story.isPublished ? 'Visible' : 'Hidden'}',
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Switch(
-                  value: story.isPublished,
-                  onChanged: (value) => _togglePublished(story, value),
-                ),
+                // A draft is published by finishing it in the editor.
+                if (!story.isDraft)
+                  Switch(
+                    value: story.isPublished,
+                    onChanged: (value) => _togglePublished(story, value),
+                  ),
                 IconButton(
                   onPressed: () => _delete(story),
                   icon: const Icon(
@@ -252,6 +264,8 @@ class _AdminStoriesViewState extends State<AdminStoriesView> {
     );
   }
 }
+
+enum _EditorResult { saved, draft, discarded }
 
 class _StoryEditorDialog extends StatefulWidget {
   final StoryRepository repository;
@@ -282,10 +296,102 @@ class _StoryEditorDialogState extends State<_StoryEditorDialog> {
     text: widget.story?.description ?? '',
   );
   late StoryKind _kind = widget.story?.kind ?? StoryKind.story;
-  late bool _published = widget.story?.isPublished ?? true;
+  late bool _published = _initialPublished;
   Uint8List? _imageBytes;
   bool _saving = false;
   String? _error;
+
+  /// New entries and drafts are visible once finished, unless switched off.
+  bool get _initialPublished {
+    final story = widget.story;
+    return story == null || story.isDraft || story.isPublished;
+  }
+
+  bool get _hasChanges {
+    final story = widget.story;
+    return _imageBytes != null ||
+        _title.text.trim() != (story?.title ?? '') ||
+        _description.text.trim() != (story?.description ?? '') ||
+        _kind != (story?.kind ?? StoryKind.story) ||
+        _published != _initialPublished;
+  }
+
+  /// Back, Cancel or the system back gesture. Nothing is lost: new entries
+  /// and drafts are kept as a draft; edits to a finished entry are offered
+  /// for saving.
+  Future<void> _leave() async {
+    if (_saving) return;
+    if (!_hasChanges) {
+      Navigator.pop(context, _EditorResult.discarded);
+      return;
+    }
+    final story = widget.story;
+    if (story == null || story.isDraft) {
+      if (await _saveDraft()) return;
+    }
+    if (!mounted) return;
+    final choice = await showDialog<_EditorResult>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Save your changes?'),
+        content: Text(
+          story == null || story.isDraft
+              ? 'The draft could not be saved. Check your connection.'
+              : 'You changed this entry but haven\'t saved it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, _EditorResult.discarded),
+            child: const Text('Discard'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Keep editing'),
+          ),
+          if (story != null && !story.isDraft)
+            FilledButton(
+              onPressed: () => Navigator.pop(context, _EditorResult.saved),
+              child: const Text('Save'),
+            ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (choice == _EditorResult.discarded) {
+      Navigator.pop(context, _EditorResult.discarded);
+    } else if (choice == _EditorResult.saved) {
+      await _save();
+    }
+  }
+
+  /// Keeps the unfinished entry as a hidden draft. Returns false on failure.
+  Future<bool> _saveDraft() async {
+    final existing = widget.story;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.save(
+        Story(
+          id: existing?.id ?? '',
+          title: _title.text.trim(),
+          description: _description.text.trim(),
+          imageUrl: existing?.imageUrl ?? '',
+          kind: _kind,
+          isPublished: false,
+          isDraft: true,
+          sortOrder: existing?.sortOrder ?? widget.nextOrder,
+        ),
+        imageBytes: _imageBytes,
+      );
+      if (mounted) Navigator.pop(context, _EditorResult.draft);
+      return true;
+    } catch (_) {
+      if (mounted) setState(() => _saving = false);
+      return false;
+    }
+  }
 
   @override
   void dispose() {
@@ -313,7 +419,7 @@ class _StoryEditorDialogState extends State<_StoryEditorDialog> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final existing = widget.story;
-    if (existing == null && _imageBytes == null) {
+    if (_imageBytes == null && (existing?.imageUrl ?? '').isEmpty) {
       setState(() => _error = 'Please add a cover picture.');
       return;
     }
@@ -330,14 +436,15 @@ class _StoryEditorDialogState extends State<_StoryEditorDialog> {
       isPublished: _published,
       sortOrder: existing?.sortOrder ?? widget.nextOrder,
     );
+    final isNew = existing == null || existing.isDraft;
     try {
       final id = await widget.repository.save(entry, imageBytes: _imageBytes);
       widget.onLog(
-        existing == null ? 'story.created' : 'story.updated',
-        '${existing == null ? 'Added' : 'Edited'} ${_kind.label.toLowerCase()} "${entry.title}"',
+        isNew ? 'story.created' : 'story.updated',
+        '${isNew ? 'Added' : 'Edited'} ${_kind.label.toLowerCase()} "${entry.title}"',
         id,
       );
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) Navigator.pop(context, _EditorResult.saved);
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -351,128 +458,140 @@ class _StoryEditorDialogState extends State<_StoryEditorDialog> {
   @override
   Widget build(BuildContext context) {
     final existingImage = widget.story?.imageUrl ?? '';
-    return AlertDialog(
-      title: Text(widget.story == null ? 'New entry' : 'Edit entry'),
-      content: SizedBox(
-        width: 460,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SegmentedButton<StoryKind>(
-                  segments: [
-                    for (final kind in StoryKind.values)
-                      ButtonSegment(value: kind, label: Text(kind.label)),
-                  ],
-                  selected: {_kind},
-                  onSelectionChanged: _saving
-                      ? null
-                      : (value) => setState(() => _kind = value.first),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _title,
-                  enabled: !_saving,
-                  maxLength: _maxTitle,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Title'),
-                  validator: (value) => (value ?? '').trim().isEmpty
-                      ? 'Please enter a title'
-                      : null,
-                ),
-                const SizedBox(height: 6),
-                TextFormField(
-                  controller: _description,
-                  enabled: !_saving,
-                  minLines: 4,
-                  maxLines: 8,
-                  maxLength: _maxDescription,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Text',
-                    alignLabelWithHint: true,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: AlertDialog(
+        title: Text(
+          widget.story == null
+              ? 'New entry'
+              : widget.story!.isDraft
+              ? 'Finish draft'
+              : 'Edit entry',
+        ),
+        content: SizedBox(
+          width: 460,
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SegmentedButton<StoryKind>(
+                    segments: [
+                      for (final kind in StoryKind.values)
+                        ButtonSegment(value: kind, label: Text(kind.label)),
+                    ],
+                    selected: {_kind},
+                    onSelectionChanged: _saving
+                        ? null
+                        : (value) => setState(() => _kind = value.first),
                   ),
-                  validator: (value) => (value ?? '').trim().isEmpty
-                      ? 'Please write something'
-                      : null,
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: _imageBytes != null
-                        ? Image.memory(_imageBytes!, fit: BoxFit.cover)
-                        : existingImage.startsWith('http')
-                        ? Image.network(
-                            existingImage,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const ColoredBox(
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _title,
+                    enabled: !_saving,
+                    maxLength: _maxTitle,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(labelText: 'Title'),
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? 'Please enter a title'
+                        : null,
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _description,
+                    enabled: !_saving,
+                    minLines: 4,
+                    maxLines: 8,
+                    maxLength: _maxDescription,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Text',
+                      alignLabelWithHint: true,
+                    ),
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? 'Please write something'
+                        : null,
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: _imageBytes != null
+                          ? Image.memory(_imageBytes!, fit: BoxFit.cover)
+                          : existingImage.startsWith('http')
+                          ? Image.network(
+                              existingImage,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const ColoredBox(
+                                color: AppColors.outline,
+                                child: Icon(Icons.image_not_supported_outlined),
+                              ),
+                            )
+                          : const ColoredBox(
                               color: AppColors.outline,
-                              child: Icon(Icons.image_not_supported_outlined),
+                              child: Icon(Icons.image_outlined, size: 40),
                             ),
-                          )
-                        : const ColoredBox(
-                            color: AppColors.outline,
-                            child: Icon(Icons.image_outlined, size: 40),
-                          ),
-                  ),
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: _saving ? null : _pickImage,
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(
-                      _imageBytes != null || existingImage.isNotEmpty
-                          ? 'Change picture'
-                          : 'Add picture',
                     ),
                   ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Visible to everyone'),
-                  value: _published,
-                  onChanged: _saving
-                      ? null
-                      : (value) => setState(() => _published = value),
-                ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      _error!,
-                      style: const TextStyle(color: Colors.redAccent),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _saving ? null : _pickImage,
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: Text(
+                        _imageBytes != null || existingImage.isNotEmpty
+                            ? 'Change picture'
+                            : 'Add picture',
+                      ),
                     ),
                   ),
-              ],
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Visible to everyone'),
+                    value: _published,
+                    onChanged: _saving
+                        ? null
+                        : (value) => setState(() => _published = value),
+                  ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        _error!,
+                        style: const TextStyle(color: Colors.redAccent),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : _leave,
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Text('Save'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: _saving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Text('Save'),
-        ),
-      ],
     );
   }
 }

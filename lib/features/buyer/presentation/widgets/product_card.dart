@@ -45,6 +45,15 @@ class ProductCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ProductThumbnail(product: product, radius: 0, iconSize: 58),
+                  if (!product.inStock) ...[
+                    // Dim the photo so the tag reads clearly on any image.
+                    ColoredBox(color: Colors.white.withValues(alpha: 0.35)),
+                    const Positioned(
+                      left: 8,
+                      bottom: 8,
+                      child: OutOfStockTag(),
+                    ),
+                  ],
                   if (onSave != null)
                     Positioned(
                       top: 8,
@@ -53,9 +62,7 @@ class ProductCard extends StatelessWidget {
                         tooltip: isSaved ? 'Remove from saved' : 'Save item',
                         onPressed: onSave,
                         icon: Icon(
-                          isSaved
-                              ? Icons.favorite
-                              : Icons.favorite_border,
+                          isSaved ? Icons.favorite : Icons.favorite_border,
                         ),
                         style: IconButton.styleFrom(
                           backgroundColor: BuyerColors.card.withValues(
@@ -134,4 +141,57 @@ class ProductCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Small "Out of stock" label shown on product photos.
+class OutOfStockTag extends StatelessWidget {
+  const OutOfStockTag({super.key});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: const Color(0xFF3B2A26).withValues(alpha: 0.88),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      child: Text(
+        'Out of stock',
+        style: GoogleFonts.montserrat(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    ),
+  );
+}
+
+/// One-tap "In stock" filter used on the Search and Category screens.
+class InStockFilterChip extends StatelessWidget {
+  final bool selected;
+  final ValueChanged<bool> onChanged;
+
+  const InStockFilterChip({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => FilterChip(
+    label: const Text('In stock'),
+    selected: selected,
+    onSelected: onChanged,
+    showCheckmark: true,
+    visualDensity: VisualDensity.compact,
+    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    selectedColor: BuyerColors.blush,
+    side: const BorderSide(color: BuyerColors.gold, width: 1.1),
+    labelStyle: GoogleFonts.montserrat(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: const Color(0xFF331818),
+    ),
+  );
 }

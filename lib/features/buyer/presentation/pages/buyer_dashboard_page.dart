@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:madebyhands/core/constants/share_links.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:madebyhands/features/auth/presentation/widgets/account_switch_confirmation.dart';
@@ -82,8 +83,9 @@ class _BuyerDashboardPageState extends State<BuyerDashboardPage> {
     super.initState();
     _currentUser = widget.user;
     _navigationCubit = BuyerCubit();
-    _pendingSharedProductId = Uri.base.queryParameters['product']?.trim();
-    _pendingSharedCreatorId = Uri.base.queryParameters['creator']?.trim();
+    final sharedLink = ShareLinks.parse(Uri.base);
+    _pendingSharedProductId = sharedLink.productId;
+    _pendingSharedCreatorId = sharedLink.creatorId;
     // Initialize data streaming
     context.read<BuyerBloc>()
       ..add(BuyerWatchProducts())

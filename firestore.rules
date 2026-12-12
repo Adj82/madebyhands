@@ -200,8 +200,13 @@ service cloud.firestore {
         (signedIn() && !isSuspended() &&
           resource.data.creatorId == request.auth.uid &&
           !(resource.data.status in ['Rejected', 'Cancelled']) &&
-          changedKeys().hasOnly(['status', 'updatedAt', 'consignmentNumber', 'carrierName', 'deliveredAt']) &&
-          request.resource.data.status in ['Confirmed', 'Processing', 'In-Transit', 'Shipped', 'Out for Delivery', 'Delivered']);
+          changedKeys().hasOnly(['status', 'updatedAt', 'consignmentNumber', 'carrierName', 'deliveredAt', 'statusTimes', 'dispatchPhotos']) &&
+          request.resource.data.status in ['Confirmed', 'Processing', 'In-Transit', 'Shipped', 'Out for Delivery', 'Delivered'] &&
+          // Packed-item photos (1-4) are attached when the order is dispatched.
+          (!('dispatchPhotos' in changedKeys()) ||
+            (request.resource.data.dispatchPhotos is list &&
+             request.resource.data.dispatchPhotos.size() >= 1 &&
+             request.resource.data.dispatchPhotos.size() <= 4)));
 
       allow delete: if isSuperAdmin();
     }
@@ -251,17 +256,20 @@ service cloud.firestore {
       allow write: if isAdminOrManager();
     }
 
-    // Admin-written "Interesting Facts & Stories". Drafts are visible to
-    // admins only. The home screens query by isPublished == true.
+    // Admin-written "Interesting Facts & Stories". Hidden entries and drafts
+    // are visible to admins only. The home screens query by isPublished == true.
     match /stories/{storyId} {
       allow read: if resource.data.isPublished == true || isAdminOrManager();
       allow create, update: if isAdminOrManager() &&
         request.resource.data.keys().hasOnly([
           'title', 'description', 'imageUrl', 'kind', 'isPublished',
-          'sortOrder', 'createdAt', 'updatedAt'
+          'isDraft', 'sortOrder', 'createdAt', 'updatedAt'
         ]) &&
         request.resource.data.title is string &&
-        request.resource.data.title.size() > 0 &&
+        // Drafts may be untitled but are never visible to buyers.
+        (request.resource.data.get('isDraft', false) == true
+          ? request.resource.data.isPublished == false
+          : request.resource.data.title.size() > 0) &&
         request.resource.data.title.size() <= 120 &&
         request.resource.data.description is string &&
         request.resource.data.description.size() <= 6000 &&

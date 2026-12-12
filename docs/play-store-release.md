@@ -54,9 +54,12 @@ the number after `+` must increase each time.
 
 - **Data safety**: the app collects name, email, phone, address and photos
   (account and orders), identity documents and payout details (creators),
-  purchase history, device push token, and an anonymous random install id (visit
-  counts). Data is encrypted in transit; users can delete their account in the
-  app. State that payments are handled by Razorpay.
+  purchase history, device push token, an anonymous random install id (visit
+  counts), and **precise location** — used only when the buyer taps "Use my
+  current location" to fill an address, not stored, not shared for ads.
+  Declare it as collected for "App functionality", optional. Data is
+  encrypted in transit; users can delete their account in the app. State
+  that payments are handled by Razorpay.
 - **Privacy policy URL** is required; mention the anonymous visit counter and
   push notifications.
 - **Content rating** questionnaire, **target audience** (18+ is simplest, the

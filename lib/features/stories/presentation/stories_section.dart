@@ -204,6 +204,7 @@ class _StoryCard extends StatelessWidget {
                 child: story.imageUrl.startsWith('http')
                     ? Image.network(
                         story.imageUrl,
+                        cacheWidth: 900,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => _fallbackImage(),
                       )

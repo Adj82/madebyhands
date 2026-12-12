@@ -60,6 +60,10 @@ class Product {
       ? const []
       : [category];
 
+  /// Can be bought right now. The repository already folds `isActive` and
+  /// stock into [isAvailable]; [stock] is checked too for sample data.
+  bool get inStock => isAvailable && stock > 0;
+
   /// Orders weigh more than wishlist saves when ranking the home feed.
   int get popularityScore => orderCount * 3 + wishlistCount;
 

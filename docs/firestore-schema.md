@@ -127,6 +127,18 @@ through `/api/reject-order`, which restores stock and refunds the buyer.
 
 Both are `allow read, write: if false` for clients.
 
+## Order fulfilment extras
+
+Creators also write, alongside `status`:
+
+- `statusTimes.{confirmed|processing|in_transit|shipped|out_for_delivery|delivered}`
+  — server timestamp of each step, shown on the buyer's timeline.
+- `dispatchPhotos` — 1–4 download URLs of packed-item photos (Storage
+  `order_dispatch/{orderId}/…`), required when moving to In-Transit. Readable
+  by the buyer, the creator and admins.
+- `refundedAt` (API) — when Razorpay accepted the refund. Buyers see "Refund
+  initiated" until 7 business days after it, then "Refunded".
+
 ## Notifications — `notifications/{id}`
 
 `type`, `title`, `message`, `createdAt`, `isRead`, plus `creatorUid` (creator
@@ -147,7 +159,9 @@ History of admin announcements: `title`, `message`, `sentBy`, `sentByName`,
 
 The admin-written "Interesting Facts & Stories" shown on the buyer and creator
 home screens: `title`, `description`, `imageUrl` (Storage `stories/{id}/…`),
-`kind` (`story` | `fact`), `isPublished`, `sortOrder`, `createdAt`, `updatedAt`.
+`kind` (`story` | `fact`), `isPublished`, `isDraft`, `sortOrder`, `createdAt`,
+`updatedAt`. A draft is what the editor saves when an admin leaves it
+unfinished: always unpublished, may be untitled or have no picture.
 Anyone signed in reads published entries; drafts and all writes are admin or
 manager only.
 

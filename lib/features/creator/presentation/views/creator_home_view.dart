@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:madebyhands/core/constants/share_links.dart';
 import 'package:madebyhands/core/constants/image_upload.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
@@ -145,9 +146,7 @@ class _PortfolioBannerState extends State<_PortfolioBanner> {
     RenderBox? renderBox,
   ) async {
     final profile = widget.profile;
-    final creatorLink = Uri.https('www.madebyhands.shop', '/', {
-      'creator': profile.uid,
-    });
+    final creatorLink = ShareLinks.creator(profile.uid);
 
     try {
       await SharePlus.instance.share(

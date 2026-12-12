@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/core/constants/couriers.dart';
 import 'package:madebyhands/core/services/invoice_pdf_service.dart';
@@ -7,6 +9,7 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_back_button.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.dart';
 import 'package:madebyhands/features/orders/domain/order_status.dart';
+import 'package:madebyhands/features/orders/presentation/order_photo_gallery.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class OrderDetailPage extends StatelessWidget {
@@ -176,10 +179,38 @@ class _OrderDetailBody extends StatelessWidget {
         if (isStopped)
           _StoppedOrderCard(order: order)
         else
-          _ShipmentTimeline(currentStatus: normalizedStatus),
+          _ShipmentTimeline(order: order),
         if (hasTracking) ...[
           const SizedBox(height: 14),
           _TrackingCard(order: order),
+        ],
+        if (order.dispatchPhotos.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.inventory_2_outlined, size: 20),
+                      SizedBox(width: 8),
+                      Expanded(child: BuyerHeading('How it was packed')),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Photos the creator took before handing your order to the '
+                    'courier. Tap a photo to zoom in.',
+                    style: TextStyle(fontSize: 12.5, color: BuyerColors.muted),
+                  ),
+                  const SizedBox(height: 12),
+                  OrderPhotoGallery(photos: order.dispatchPhotos),
+                ],
+              ),
+            ),
+          ),
         ],
         const SizedBox(height: 22),
         const BuyerHeading('Items'),
@@ -525,9 +556,32 @@ class _SheetLine extends StatelessWidget {
 }
 
 class _ShipmentTimeline extends StatelessWidget {
-  final String currentStatus;
+  final BuyerOrder order;
 
-  const _ShipmentTimeline({required this.currentStatus});
+  const _ShipmentTimeline({required this.order});
+
+  /// When the order reached [step] of the buyer journey, if known.
+  DateTime? _timeOf(String step) {
+    final times = order.statusTimes;
+    return switch (step) {
+      OrderStatus.placed => order.createdAt,
+      OrderStatus.confirmed => times[OrderStatus.confirmed],
+      // Dispatched covers several creator steps; show the first one reached.
+      OrderStatus.dispatched =>
+        [
+          times[OrderStatus.inTransit],
+          times[OrderStatus.shipped],
+          times[OrderStatus.outForDelivery],
+        ].whereType<DateTime>().fold<DateTime?>(
+          null,
+          (earliest, time) =>
+              earliest == null || time.isBefore(earliest) ? time : earliest,
+        ),
+      OrderStatus.delivered =>
+        order.deliveredAt ?? times[OrderStatus.delivered],
+      _ => null,
+    };
+  }
 
   // Buyers track a simplified 4-step journey. The full
   // placed→confirmed→processing→in_transit→shipped→out_for_delivery
@@ -542,6 +596,7 @@ class _ShipmentTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final currentStatus = OrderStatus.normalize(order.status);
     final currentStep = _buyerFlow.indexOf(
       OrderStatus.buyerStatus(currentStatus),
     );
@@ -557,6 +612,7 @@ class _ShipmentTimeline extends StatelessWidget {
             for (var index = 0; index < _buyerFlow.length; index++)
               _TimelineStep(
                 label: OrderStatus.label(_buyerFlow[index]),
+                time: index <= currentStep ? _timeOf(_buyerFlow[index]) : null,
                 isComplete: index < currentStep,
                 isCurrent: index == currentStep,
                 showConnector: index < _buyerFlow.length - 1,
@@ -634,12 +690,14 @@ class _ShipmentTimeline extends StatelessWidget {
 
 class _TimelineStep extends StatelessWidget {
   final String label;
+  final DateTime? time;
   final bool isComplete;
   final bool isCurrent;
   final bool showConnector;
 
   const _TimelineStep({
     required this.label,
+    this.time,
     required this.isComplete,
     required this.isCurrent,
     required this.showConnector,
@@ -682,16 +740,29 @@ class _TimelineStep extends StatelessWidget {
               // Room for the connector down to the next step; the last
               // step ends flush so the card has no trailing gap.
               padding: EdgeInsets.only(top: 1, bottom: showConnector ? 18 : 0),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
-                  color: isCurrent
-                      ? BuyerColors.maroon
-                      : active
-                      ? BuyerColors.ink
-                      : BuyerColors.muted,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
+                      color: isCurrent
+                          ? BuyerColors.maroon
+                          : active
+                          ? BuyerColors.ink
+                          : BuyerColors.muted,
+                    ),
+                  ),
+                  if (time != null)
+                    Text(
+                      DateFormat('d MMM, h:mm a').format(time!.toLocal()),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: BuyerColors.muted,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -727,6 +798,24 @@ class _TrackingCard extends StatelessWidget {
               _TrackingRow(
                 label: 'Consignment number',
                 value: order.consignmentNumber!,
+                trailing: IconButton(
+                  tooltip: 'Copy tracking number',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      ClipboardData(text: order.consignmentNumber!.trim()),
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(
+                          content: Text('Tracking number copied'),
+                        ),
+                      );
+                  },
+                ),
               ),
             if (_hasValue(order.lastLocation))
               _TrackingRow(label: 'Last location', value: order.lastLocation!),
@@ -795,8 +884,9 @@ class _AmountRow extends StatelessWidget {
 class _TrackingRow extends StatelessWidget {
   final String label;
   final String value;
+  final Widget? trailing;
 
-  const _TrackingRow({required this.label, required this.value});
+  const _TrackingRow({required this.label, required this.value, this.trailing});
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -817,6 +907,7 @@ class _TrackingRow extends StatelessWidget {
             ),
           ),
         ),
+        ?trailing,
       ],
     ),
   );
@@ -862,7 +953,7 @@ class _StoppedOrderCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  refundStatusLabel(order.refundStatus ?? ''),
+                  BuyerRefund.of(order).label,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ],

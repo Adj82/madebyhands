@@ -146,15 +146,28 @@ class _SectionHeader extends StatelessWidget {
 /// Products store the owning creator under either `creatorUid` or
 /// `creatorId` (both spellings exist in live data — see CLAUDE.md), so this
 /// matches against both rather than relying on a single Firestore `where`.
-class _CreatorProductsSection extends StatelessWidget {
+class _CreatorProductsSection extends StatefulWidget {
   final String creatorUid;
   const _CreatorProductsSection({required this.creatorUid});
+
+  @override
+  State<_CreatorProductsSection> createState() =>
+      _CreatorProductsSectionState();
+}
+
+class _CreatorProductsSectionState extends State<_CreatorProductsSection> {
+  // Opened once: creating the stream inside build() would re-subscribe (and
+  // re-read the whole collection) on every redraw of the page.
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> _products =
+      FirebaseFirestore.instance.collection('products').snapshots();
+
+  String get creatorUid => widget.creatorUid;
 
   @override
   Widget build(BuildContext context) {
     if (creatorUid.isEmpty) return const SizedBox.shrink();
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('products').snapshots(),
+      stream: _products,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Padding(

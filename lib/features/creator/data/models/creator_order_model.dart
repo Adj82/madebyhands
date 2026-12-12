@@ -25,6 +25,7 @@ class CreatorOrderModel extends CreatorOrder {
     super.rejectionReason,
     super.consignmentNumber,
     super.carrierName,
+    super.dispatchPhotos,
   });
 
   factory CreatorOrderModel.fromJson(Map<String, dynamic> json, String id) {
@@ -71,6 +72,9 @@ class CreatorOrderModel extends CreatorOrder {
       rejectionReason: json['rejectionReason'] as String?,
       consignmentNumber: json['consignmentNumber'] as String?,
       carrierName: json['carrierName'] as String?,
+      dispatchPhotos: (json['dispatchPhotos'] as List<dynamic>? ?? const [])
+          .whereType<String>()
+          .toList(),
     );
   }
 

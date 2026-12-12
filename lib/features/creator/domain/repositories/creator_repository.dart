@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fpdart/fpdart.dart';
 import 'package:madebyhands/core/error/failures.dart';
@@ -77,11 +78,14 @@ abstract interface class CreatorRepository {
 
   Stream<List<CreatorOrder>> watchCreatorOrders(String uid);
 
+  /// Moves an order to [status]. [dispatchPhotos] are uploaded first and
+  /// attached to the order (used when dispatching).
   Future<Either<Failure, void>> updateOrderStatus(
     String orderId,
     String status, {
     String? consignmentNumber,
     String? carrierName,
+    List<Uint8List> dispatchPhotos = const [],
   });
 
   /// Rejects a paid order through the payment API, which restores stock and

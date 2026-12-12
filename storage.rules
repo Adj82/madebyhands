@@ -8,6 +8,7 @@ rules_version = '2';
 //   creator_profiles/{uid}/verification/...  identity documents (private)
 //   products/{uid}/...                       product and customization photos (public)
 //   stories/{storyId}/...                    admin-managed story and fact pictures (public)
+//   order_dispatch/{orderId}/...             packed-item photos taken by the order's creator
 service firebase.storage {
   match /b/{bucket}/o {
 
@@ -73,7 +74,24 @@ service firebase.storage {
       allow delete: if isAdmin();
     }
 
-    // Everything else is closed.
+    // Photos of the packed item, uploaded by the order's creator when they
+    // dispatch it; the buyer and admins view them on the order.
+    match /order_dispatch/{orderId}/{file=**} {
+      function order() {
+        return firestore.get(/databases/(default)/documents/orders/$(orderId)).data;
+      }
+      allow get: if request.auth != null && (
+        isAdmin() ||
+        order().creatorId == request.auth.uid ||
+        order().buyerId == request.auth.uid
+      );
+      allow create: if request.auth != null &&
+        order().creatorId == request.auth.uid &&
+        isImageUpload();
+      allow update, delete: if isAdmin();
+    }
+
+        // Everything else is closed.
     match /{path=**} {
       allow read, write: if false;
     }

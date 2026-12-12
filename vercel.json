@@ -3,6 +3,14 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/p/:id",
+      "destination": "/api/share-preview?product=:id"
+    },
+    {
+      "source": "/s/:id",
+      "destination": "/api/share-preview?creator=:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

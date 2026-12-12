@@ -3,6 +3,7 @@ import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:flutter/services.dart';
 import 'package:madebyhands/core/constants/indian_states.dart';
+import 'package:madebyhands/core/services/address_lookup_service.dart';
 import 'package:madebyhands/features/buyer/domain/entities/saved_address.dart';
 import 'package:madebyhands/features/buyer/domain/repositories/buyer_repository.dart';
 import 'package:madebyhands/features/buyer/presentation/widgets/buyer_background.dart';
@@ -13,12 +14,14 @@ import 'package:madebyhands/features/buyer/presentation/widgets/buyer_heading.da
 Future<SavedAddress?> showSavedAddressForm(
   BuildContext context, {
   SavedAddress? existing,
+  AddressLookupService? lookupService,
 }) => showModalBottomSheet<SavedAddress>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  builder: (_) => _AddressForm(address: existing),
+  builder: (_) =>
+      _AddressForm(address: existing, lookupService: lookupService),
 );
 
 class SavedAddressesPage extends StatelessWidget {
@@ -283,8 +286,9 @@ class _SavedAddressesPageState extends State<_SavedAddressesBody> {
 
 class _AddressForm extends StatefulWidget {
   final SavedAddress? address;
+  final AddressLookupService? lookupService;
 
-  const _AddressForm({this.address});
+  const _AddressForm({this.address, this.lookupService});
 
   @override
   State<_AddressForm> createState() => _AddressFormState();
@@ -307,6 +311,121 @@ class _AddressFormState extends State<_AddressForm> {
     text: widget.address?.postalCode ?? '',
   );
   late bool _isDefault = widget.address?.isDefault ?? false;
+
+  late final AddressLookupService _lookup =
+      widget.lookupService ?? AddressLookupService();
+
+  /// What the last lookup filled in, so a newer lookup may replace it but
+  /// never overwrites something the buyer typed themselves.
+  String _autoCity = '';
+  String? _autoState;
+  String? _lookedUpPin;
+  bool _lookingUpPin = false;
+  String? _pinMessage;
+  bool _locating = false;
+  String? _locationMessage;
+
+  static final _addressLineChars = RegExp(r'[^a-zA-Z0-9\s,./#-]');
+  static final _cityChars = RegExp(r'[^a-zA-Z\s]');
+
+  static String _clean(String value, RegExp disallowed, int maxLength) {
+    final cleaned = value
+        .replaceAll(disallowed, ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(' ,', ',')
+        .trim();
+    return cleaned.length > maxLength
+        ? cleaned.substring(0, maxLength).trim()
+        : cleaned;
+  }
+
+  void _fill(AddressSuggestion suggestion, {required bool replaceTyped}) {
+    final city = _clean(suggestion.city, _cityChars, 40);
+    if (city.isNotEmpty &&
+        (replaceTyped ||
+            _city.text.trim().isEmpty ||
+            _city.text.trim() == _autoCity)) {
+      _city.text = city;
+      _autoCity = city;
+    }
+    final state = suggestion.state;
+    if (state != null &&
+        (replaceTyped || _state == null || _state == _autoState)) {
+      _state = state;
+      _autoState = state;
+    }
+  }
+
+  Future<void> _onPostalCodeChanged(String value) async {
+    final pin = value.trim();
+    if (pin.length != 6) {
+      if (_pinMessage != null || _lookedUpPin != null) {
+        setState(() {
+          _pinMessage = null;
+          _lookedUpPin = null;
+        });
+      }
+      return;
+    }
+    if (pin == _lookedUpPin) return;
+    _lookedUpPin = pin;
+    setState(() {
+      _lookingUpPin = true;
+      _pinMessage = null;
+    });
+    try {
+      final suggestion = await _lookup.fromPincode(pin);
+      if (!mounted || _postalCode.text.trim() != pin) return;
+      setState(() {
+        _fill(suggestion, replaceTyped: false);
+        _pinMessage = [
+          suggestion.city,
+          suggestion.state ?? '',
+        ].where((part) => part.isNotEmpty).join(', ');
+      });
+    } on AddressLookupException catch (error) {
+      if (mounted) setState(() => _pinMessage = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _pinMessage = null);
+    } finally {
+      if (mounted) setState(() => _lookingUpPin = false);
+    }
+  }
+
+  Future<void> _useCurrentLocation() async {
+    setState(() {
+      _locating = true;
+      _locationMessage = null;
+    });
+    try {
+      final suggestion = await _lookup.fromCurrentLocation();
+      if (!mounted) return;
+      setState(() {
+        final line = _clean(suggestion.addressLine, _addressLineChars, 150);
+        if (line.isNotEmpty) _line.text = line;
+        if (suggestion.postalCode.length == 6) {
+          _postalCode.text = suggestion.postalCode;
+          _lookedUpPin = suggestion.postalCode;
+          _pinMessage = null;
+        }
+        _fill(suggestion, replaceTyped: true);
+        _locationMessage =
+            'Filled from your location. Please add your house or flat '
+            'number and check the details.';
+      });
+    } on AddressLookupException catch (error) {
+      if (mounted) setState(() => _locationMessage = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _locationMessage =
+              'Could not get your location. Please type the address.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
 
   /// The stored value may be free text from before this field became a
   /// dropdown (or casing may differ); only preselect it if it matches one of
@@ -355,6 +474,31 @@ class _AddressFormState extends State<_AddressForm> {
               widget.address == null ? 'Add address' : 'Edit address',
               size: 21,
             ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _locating ? null : _useCurrentLocation,
+              icon: _locating
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.my_location, size: 18),
+              label: Text(
+                _locating ? 'Finding your location…' : 'Use my current location',
+              ),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+              ),
+            ),
+            if (_locationMessage != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  _locationMessage!,
+                  style: const TextStyle(fontSize: 12, color: BuyerColors.body),
+                ),
+              ),
             const SizedBox(height: 16),
             _field(
               _label,
@@ -399,6 +543,33 @@ class _AddressFormState extends State<_AddressForm> {
                 LengthLimitingTextInputFormatter(150),
               ],
             ),
+            _field(
+              _postalCode,
+              'Postal code',
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
+              onChanged: _onPostalCodeChanged,
+              helperText: _pinMessage ?? 'City and state fill in from the PIN',
+              suffixIcon: _lookingUpPin
+                  ? const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : null,
+              validator: (v) {
+                final digits = v?.replaceAll(RegExp(r'\D'), '') ?? '';
+                if (digits.isEmpty) return 'Required';
+                if (digits.length != 6) return 'Must be a 6-digit postal code';
+                return null;
+              },
+            ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -417,6 +588,8 @@ class _AddressFormState extends State<_AddressForm> {
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: DropdownButtonFormField<String>(
+                      // Rebuilt when a lookup picks the state.
+                      key: ValueKey(_state),
                       initialValue: _state,
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'State'),
@@ -439,21 +612,6 @@ class _AddressFormState extends State<_AddressForm> {
                 ),
               ],
             ),
-            _field(
-              _postalCode,
-              'Postal code',
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(6),
-              ],
-              validator: (v) {
-                final digits = v?.replaceAll(RegExp(r'\D'), '') ?? '';
-                if (digits.isEmpty) return 'Required';
-                if (digits.length != 6) return 'Must be a 6-digit postal code';
-                return null;
-              },
-            ),
             SwitchListTile(
               contentPadding: const EdgeInsets.only(left: 4),
               title: const Text('Make this my default address'),
@@ -474,13 +632,21 @@ class _AddressFormState extends State<_AddressForm> {
     TextInputType? keyboardType,
     List<TextInputFormatter>? inputFormatters,
     String? Function(String?)? validator,
+    ValueChanged<String>? onChanged,
+    String? helperText,
+    Widget? suffixIcon,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
-      decoration: InputDecoration(labelText: label),
+      onChanged: onChanged,
+      decoration: InputDecoration(
+        labelText: label,
+        helperText: helperText,
+        suffixIcon: suffixIcon,
+      ),
       validator:
           validator ??
           (value) => value == null || value.trim().isEmpty ? 'Required' : null,

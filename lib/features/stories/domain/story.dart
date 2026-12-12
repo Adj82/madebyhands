@@ -23,6 +23,10 @@ class Story {
   final StoryKind kind;
   final bool isPublished;
 
+  /// Unfinished entry saved when an admin left the editor. Never shown to
+  /// buyers or creators (always unpublished) and may lack a title or picture.
+  final bool isDraft;
+
   /// Lower numbers are shown first.
   final int sortOrder;
   final DateTime? createdAt;
@@ -34,6 +38,7 @@ class Story {
     this.imageUrl = '',
     this.kind = StoryKind.story,
     this.isPublished = true,
+    this.isDraft = false,
     this.sortOrder = 0,
     this.createdAt,
   });
@@ -50,6 +55,7 @@ class Story {
       imageUrl: (data['imageUrl'] as String? ?? '').trim(),
       kind: StoryKind.parse(data['kind'] as String?),
       isPublished: data['isPublished'] as bool? ?? false,
+      isDraft: data['isDraft'] as bool? ?? false,
       sortOrder: (data['sortOrder'] as num?)?.toInt() ?? 0,
       createdAt: createdAt,
     );
@@ -62,6 +68,7 @@ class Story {
     'imageUrl': imageUrl,
     'kind': kind.name,
     'isPublished': isPublished,
+    'isDraft': isDraft,
     'sortOrder': sortOrder,
   };
 
@@ -71,6 +78,7 @@ class Story {
     String? imageUrl,
     StoryKind? kind,
     bool? isPublished,
+    bool? isDraft,
     int? sortOrder,
   }) {
     return Story(
@@ -80,6 +88,7 @@ class Story {
       imageUrl: imageUrl ?? this.imageUrl,
       kind: kind ?? this.kind,
       isPublished: isPublished ?? this.isPublished,
+      isDraft: isDraft ?? this.isDraft,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt,
     );

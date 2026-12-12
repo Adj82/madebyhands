@@ -55,12 +55,17 @@ class BuyerPrivacyPolicyPage extends StatelessWidget {
                       'Necessary order details (recipient name, shipping address, contact phone) are shared securely with assigned creators and authorized delivery logistics partners solely for order fulfillment.',
                 ),
                 _buildSection(
-                  title: '4. Security Measures',
+                  title: '4. Location, Notifications & Visit Counts',
+                  content:
+                      'If you tap "Use my current location" in the address form, your device location is used once to look up your address and is not stored. Phone notifications use a device token that is deleted when you sign out. To count visitors, the app keeps a random ID on your device that is not linked to your name or account.',
+                ),
+                _buildSection(
+                  title: '5. Security Measures',
                   content:
                       'We implement rigorous physical, technical, and managerial safeguards to protect your personal information against unauthorized access, loss, or alteration.',
                 ),
                 _buildSection(
-                  title: '5. Policy Updates & Your Rights',
+                  title: '6. Policy Updates & Your Rights',
                   content:
                       'You may access, update, or request deletion of your account and saved address records at any time through the Account Settings screen.',
                 ),

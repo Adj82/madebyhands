@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/utils/resilient_query.dart';
 import 'package:madebyhands/features/buyer/domain/entities/buyer_order.dart';
 import 'package:madebyhands/features/buyer/domain/entities/buyer_product_notification.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
@@ -126,16 +127,13 @@ class FirestoreBuyerRepository implements BuyerRepository {
   }
 
   @override
-  Stream<List<BuyerOrder>> watchOrders(String userId) => firestore
-      .collection('orders')
-      .where('buyerId', isEqualTo: userId)
-      .snapshots()
-      .handleError((_) => const <BuyerOrder>[])
-      .map((snapshot) {
-        final orders = snapshot.docs.map(_orderFromDocument).toList();
-        orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        return orders;
-      });
+  Stream<List<BuyerOrder>> watchOrders(String userId) => resilientQuery(
+    firestore.collection('orders').where('buyerId', isEqualTo: userId),
+  ).map((docs) {
+    final orders = docs.map(_orderFromDocument).toList();
+    orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return orders;
+  });
 
   @override
   Stream<List<BuyerProductNotification>> watchNewProductNotifications(
@@ -570,9 +568,9 @@ class FirestoreBuyerRepository implements BuyerRepository {
   }
 
   BuyerOrder _orderFromDocument(
-    QueryDocumentSnapshot<Map<String, dynamic>> document,
+    DocumentSnapshot<Map<String, dynamic>> document,
   ) {
-    final data = document.data();
+    final data = document.data() ?? const <String, dynamic>{};
     final rawItems = data['items'] as List<dynamic>? ?? const [];
     final items = rawItems.whereType<Map>().map((raw) {
       final item = Map<String, dynamic>.from(raw);
@@ -614,6 +612,16 @@ class FirestoreBuyerRepository implements BuyerRepository {
           ? (data['buyerName'] as String).trim()
           : 'Customer',
       refundStatus: data['refundStatus'] as String?,
+      refundedAt: _timestamp(data['refundedAt']),
+      dispatchPhotos: (data['dispatchPhotos'] as List<dynamic>? ?? const [])
+          .whereType<String>()
+          .toList(),
+      statusTimes: {
+        if (data['statusTimes'] case final Map times)
+          for (final entry in times.entries)
+            if (_timestamp(entry.value) case final DateTime time)
+              entry.key.toString(): time,
+      },
       items: items,
       deliveryAddress: address is Map
           ? [

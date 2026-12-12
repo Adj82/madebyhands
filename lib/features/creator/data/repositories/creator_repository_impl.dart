@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fpdart/fpdart.dart';
 import 'package:madebyhands/core/error/failures.dart';
@@ -273,12 +274,14 @@ class CreatorRepositoryImpl implements CreatorRepository {
     String status, {
     String? consignmentNumber,
     String? carrierName,
+    List<Uint8List> dispatchPhotos = const [],
   }) => _guard<void>(
     () => remoteDataSource.updateOrderStatus(
       orderId,
       status,
       consignmentNumber: consignmentNumber,
       carrierName: carrierName,
+      dispatchPhotos: dispatchPhotos,
     ),
   );
 

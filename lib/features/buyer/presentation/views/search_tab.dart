@@ -47,6 +47,7 @@ class _SearchTabState extends State<SearchTab>
     with AutomaticKeepAliveClientMixin<SearchTab> {
   String _query = '';
   final Set<String> _selectedCategories = {};
+  bool _inStockOnly = false;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
@@ -287,7 +288,9 @@ class _SearchTabState extends State<SearchTab>
                   (category) =>
                       productMatchesCategory(product.allCategories, category),
                 );
-            return matchesCategory && matchesQuery;
+            return matchesCategory &&
+                matchesQuery &&
+                (!_inStockOnly || product.inStock);
           }).toList();
           final normalizedQuery = _query.trim().toLowerCase();
           final creators = normalizedQuery.isEmpty
@@ -350,21 +353,32 @@ class _SearchTabState extends State<SearchTab>
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        InStockFilterChip(
+                          selected: _inStockOnly,
+                          onChanged: (value) =>
+                              setState(() => _inStockOnly = value),
+                        ),
                         if (_selectedCategories.isNotEmpty) ...[
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 2),
                           TextButton(
                             onPressed: () =>
                                 setState(_selectedCategories.clear),
                             child: const Text('Clear'),
                           ),
                         ],
-                        const Spacer(),
-                        Text(
-                          '${products.length} ${products.length == 1 ? 'piece' : 'pieces'}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: BuyerColors.body,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${products.length} ${products.length == 1 ? 'piece' : 'pieces'}',
+                            textAlign: TextAlign.end,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: BuyerColors.body,
+                            ),
                           ),
                         ),
                       ],

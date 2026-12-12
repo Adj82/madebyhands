@@ -97,11 +97,15 @@ final class CreatorUpdateOrderStatus extends CreatorEvent {
   final String? consignmentNumber;
   final String? carrierName;
 
+  /// Photos of the packed item, required when dispatching (In-Transit).
+  final List<Uint8List> dispatchPhotos;
+
   CreatorUpdateOrderStatus({
     required this.orderId,
     required this.status,
     this.consignmentNumber,
     this.carrierName,
+    this.dispatchPhotos = const [],
   });
 }
 

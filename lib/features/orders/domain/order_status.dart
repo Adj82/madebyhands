@@ -4,6 +4,9 @@
 /// records use 'Accepted', 'pending' or 'Completed'. Always compare through
 /// [normalize] instead of raw string equality.
 abstract final class OrderStatus {
+  /// Up to this many photos of the packed item are required at dispatch.
+  static const maxDispatchPhotos = 4;
+
   static const placed = 'placed';
   static const confirmed = 'confirmed';
   static const processing = 'processing';
@@ -133,4 +136,28 @@ abstract final class OrderStatus {
 
   /// The label a buyer sees for [value] — see [buyerStatus].
   static String buyerLabel(String value) => label(buyerStatus(value));
+
+  /// Phone-notification wording for the buyer when a creator moves an order
+  /// to [value], or null for internal steps the buyer doesn't track
+  /// (processing, shipped), so they aren't notified about every small step.
+  static ({String title, String message})? buyerPush(String value) =>
+      switch (normalize(value)) {
+        confirmed => (
+          title: 'Order confirmed',
+          message: 'The creator has accepted your order and is preparing it.',
+        ),
+        inTransit => (
+          title: 'Order dispatched',
+          message: 'Your order is on its way. Tap to track it.',
+        ),
+        outForDelivery => (
+          title: 'Out for delivery',
+          message: 'Your order will reach you soon.',
+        ),
+        delivered => (
+          title: 'Order delivered',
+          message: 'Your order has been delivered. Tell others what you think!',
+        ),
+        _ => null,
+      };
 }

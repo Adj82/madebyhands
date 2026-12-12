@@ -77,6 +77,9 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('No matching works'), findsOneWidget);
 
+    // The panel also holds the "In stock" chip, so scroll the button in.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Clear filters'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

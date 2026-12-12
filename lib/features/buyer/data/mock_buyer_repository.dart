@@ -16,9 +16,13 @@ class MockBuyerRepository implements BuyerRepository {
   final List<BuyerProductNotification> productNotifications;
   final List<PublicCreator>? publicCreators;
 
+  /// Catalogue to serve instead of [mockProducts].
+  final List<Product>? products;
+
   MockBuyerRepository({
     this.productNotifications = const [],
     this.publicCreators,
+    this.products,
   });
 
   final Set<String> _favorites = {};
@@ -82,7 +86,8 @@ class MockBuyerRepository implements BuyerRepository {
   ];
 
   @override
-  Stream<List<Product>> watchProducts() => Stream.value(mockProducts);
+  Stream<List<Product>> watchProducts() =>
+      Stream.value(products ?? mockProducts);
 
   @override
   Future<PlatformFeeSettings> getPlatformFeeSettings() async =>

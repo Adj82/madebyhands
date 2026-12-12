@@ -119,9 +119,9 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
                           if (showRefund) ...[
                             const SizedBox(height: 4),
                             Text(
-                              refundStatusLabel(order.refundStatus ?? ''),
+                              BuyerRefund.of(order).label,
                               style: TextStyle(
-                                color: order.refundStatus == 'refunded'
+                                color: BuyerRefund.of(order).isComplete
                                     ? Colors.green.shade800
                                     : Colors.orange.shade900,
                                 fontSize: 12,

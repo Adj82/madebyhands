@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:madebyhands/core/constants/share_links.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:madebyhands/features/buyer/domain/entities/product.dart';
@@ -154,9 +155,7 @@ class _CreatorHeader extends StatelessWidget {
     BuildContext context,
     BuildContext shareButtonContext,
   ) async {
-    final creatorLink = Uri.https('www.madebyhands.shop', '/', {
-      'creator': creator.uid,
-    });
+    final creatorLink = ShareLinks.creator(creator.uid);
     final renderBox = shareButtonContext.findRenderObject() as RenderBox?;
 
     try {

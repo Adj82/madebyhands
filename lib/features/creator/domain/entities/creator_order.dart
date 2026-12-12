@@ -35,6 +35,9 @@ class CreatorOrder {
   final String? consignmentNumber;
   final String? carrierName;
 
+  /// Photos of the packed item taken by the creator at dispatch.
+  final List<String> dispatchPhotos;
+
   const CreatorOrder({
     required this.id,
     required this.buyerId,
@@ -57,6 +60,7 @@ class CreatorOrder {
     this.rejectionReason,
     this.consignmentNumber,
     this.carrierName,
+    this.dispatchPhotos = const [],
   }) : creatorNetAmount = creatorNetAmount ?? totalAmount;
 
   /// A real, paid order whose creator payout is still owed or already made.

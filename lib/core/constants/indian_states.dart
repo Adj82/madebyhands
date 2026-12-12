@@ -41,3 +41,30 @@ const List<String> kIndianStatesAndUnionTerritories = [
   'Lakshadweep',
   'Puducherry',
 ];
+
+/// The entry of [kIndianStatesAndUnionTerritories] that [name] refers to,
+/// tolerating case, "&" for "and", and older names (Orissa, Pondicherry…).
+String? matchIndianState(String? name) {
+  String simplify(String value) => value
+      .toLowerCase()
+      .replaceAll('&', 'and')
+      .replaceAll(RegExp(r'[^a-z]'), '');
+  final wanted = simplify(name ?? '');
+  if (wanted.isEmpty) return null;
+  const aliases = {
+    'orissa': 'Odisha',
+    'pondicherry': 'Puducherry',
+    'uttaranchal': 'Uttarakhand',
+    'nctofdelhi': 'Delhi',
+    'newdelhi': 'Delhi',
+    'dadraandnagarhaveli': 'Dadra and Nagar Haveli and Daman and Diu',
+    'damananddiu': 'Dadra and Nagar Haveli and Daman and Diu',
+    'andamanandnicobar': 'Andaman and Nicobar Islands',
+  };
+  final alias = aliases[wanted];
+  if (alias != null) return alias;
+  for (final state in kIndianStatesAndUnionTerritories) {
+    if (simplify(state) == wanted) return state;
+  }
+  return null;
+}

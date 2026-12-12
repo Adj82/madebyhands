@@ -47,7 +47,19 @@ class BuyerOrder {
   final DateTime? trackingUpdatedAt;
 
   /// 'processing', 'refunded' or 'failed' once a paid order is rejected.
+  /// 'refunded' means Razorpay accepted the refund, not that the money has
+  /// reached the buyer yet; see [BuyerRefund].
   final String? refundStatus;
+
+  /// When Razorpay accepted the refund.
+  final DateTime? refundedAt;
+
+  /// Photos of the packed item the creator uploaded at dispatch.
+  final List<String> dispatchPhotos;
+
+  /// When the order reached each fulfilment step, keyed by the normalized
+  /// status (see `OrderStatus`). Older orders have none.
+  final Map<String, DateTime> statusTimes;
 
   const BuyerOrder({
     required this.id,
@@ -68,12 +80,81 @@ class BuyerOrder {
     this.lastLocation,
     this.trackingUpdatedAt,
     this.refundStatus,
+    this.refundedAt,
+    this.dispatchPhotos = const [],
+    this.statusTimes = const {},
   });
 }
 
-/// Buyer-facing text for a rejected order's refund state.
-String refundStatusLabel(String refundStatus) => switch (refundStatus) {
-  'refunded' => 'Refunded to your original payment method',
-  'failed' => 'Refund pending — our team is on it',
-  _ => 'Refund in progress — you will be refunded in full within 5 days',
-};
+/// What the buyer is told about a refund.
+///
+/// Razorpay marks a refund done as soon as it sends it, but banks take 5–7
+/// business days to credit it. So the buyer sees "Refund initiated" for 7
+/// business days after that, then "Refunded".
+class BuyerRefund {
+  final String label;
+
+  /// True once the money should have reached the buyer.
+  final bool isComplete;
+
+  const BuyerRefund._(this.label, {this.isComplete = false});
+
+  static const businessDaysToCredit = 7;
+
+  factory BuyerRefund.of(BuyerOrder order, {DateTime? now}) {
+    switch (order.refundStatus) {
+      case 'refunded':
+        final sentAt = order.refundedAt ?? order.updatedAt ?? order.createdAt;
+        final expected = addBusinessDays(sentAt, businessDaysToCredit);
+        if (!(now ?? DateTime.now()).isBefore(expected)) {
+          return const BuyerRefund._(
+            'Refunded to your original payment method',
+            isComplete: true,
+          );
+        }
+        return BuyerRefund._(
+          'Refund initiated — it will reach your account in 5–7 business '
+          'days (by ${_shortDate(expected)})',
+        );
+      case 'failed':
+        return const BuyerRefund._('Refund pending — our team is on it');
+      default:
+        return const BuyerRefund._(
+          'Refund being started — it then takes 5–7 business days to reach '
+          'your account',
+        );
+    }
+  }
+
+  /// [from] moved forward by [days] weekdays (Saturdays and Sundays skipped).
+  static DateTime addBusinessDays(DateTime from, int days) {
+    var date = from;
+    var added = 0;
+    while (added < days) {
+      date = date.add(const Duration(days: 1));
+      if (date.weekday != DateTime.saturday &&
+          date.weekday != DateTime.sunday) {
+        added++;
+      }
+    }
+    return date;
+  }
+
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  static String _shortDate(DateTime date) =>
+      '${date.day} ${_months[date.month - 1]}';
+}
