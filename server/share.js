@@ -33,12 +33,16 @@ function firstHttpsUrl(values) {
     .find((value) => typeof value === 'string' && /^https:\/\//.test(value.trim())) || '';
 }
 
-/** Preview fields for a published product, or null. */
-function productPreview(id, data) {
+/**
+ * Preview fields for a published product, or null. [makerName] is the
+ * creator's current public name; it wins over the name saved on the listing,
+ * which goes stale when a store is renamed.
+ */
+function productPreview(id, data, makerName = '') {
   if (!data || data.isActive !== true) return null;
   const name = shorten(data.name || 'Handmade piece', 80);
   const price = Number.isFinite(Number(data.price)) ? Math.round(Number(data.price)) : null;
-  const maker = shorten(data.creatorName || data.artisan || '', 60);
+  const maker = shorten(makerName || data.creatorName || data.artisan || '', 60);
   return {
     title: price !== null ? `${name} · ₹${price.toLocaleString('en-IN')}` : name,
     description: shorten(

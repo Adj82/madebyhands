@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/constants/support_contact.dart';
 import 'package:madebyhands/features/buyer/presentation/theme/buyer_theme.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_privacy_policy_page.dart';
 import 'package:madebyhands/features/buyer/presentation/pages/buyer_terms_and_conditions_page.dart';
@@ -110,6 +111,22 @@ class AboutMadeByHandsPage extends StatelessWidget {
                     ),
                   );
                 },
+              ),
+            ),
+            const SizedBox(height: 24),
+            const BuyerHeading('Contact us'),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
+                leading: const Icon(Icons.mail_outline),
+                title: const Text(supportEmail),
+                subtitle: const Text('Questions, feedback or order help'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => writeToSupport(context),
               ),
             ),
           ],

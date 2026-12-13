@@ -71,7 +71,7 @@ class PrivacyPolicyPage extends StatelessWidget {
                 _buildSection(
                   title: '4. Rights & Account Deletion',
                   content:
-                      'Creators may request account deactivation or export of their data by contacting support or initiating account settings requests.',
+                      'Creators may request account deactivation or export of their data by writing to contact@madebyhands.shop or initiating account settings requests.',
                 ),
               ],
             ),

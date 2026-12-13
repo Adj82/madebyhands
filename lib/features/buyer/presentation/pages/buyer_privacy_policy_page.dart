@@ -67,7 +67,7 @@ class BuyerPrivacyPolicyPage extends StatelessWidget {
                 _buildSection(
                   title: '6. Policy Updates & Your Rights',
                   content:
-                      'You may access, update, or request deletion of your account and saved address records at any time through the Account Settings screen.',
+                      'You may access, update, or request deletion of your account and saved address records at any time through the Account Settings screen. For privacy questions, write to contact@madebyhands.shop.',
                 ),
               ],
             ),

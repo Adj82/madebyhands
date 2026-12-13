@@ -24,7 +24,20 @@ async function findPreview(query) {
   const firestore = getFirebaseAdmin().firestore();
   if (ID.test(productId)) {
     const doc = await firestore.collection('products').doc(productId).get();
-    return doc.exists ? productPreview(doc.id, doc.data()) : null;
+    if (!doc.exists) return null;
+    const product = doc.data();
+    const ownerId = String(product.creatorUid || product.creatorId || '');
+    let makerName = '';
+    if (ID.test(ownerId)) {
+      try {
+        const owner = await firestore.collection('creator_profiles').doc(ownerId).get();
+        const profile = owner.exists ? owner.data() : {};
+        makerName = String(profile.businessName || profile.name || '').trim();
+      } catch (error) {
+        // The name saved on the listing is a fine fallback.
+      }
+    }
+    return productPreview(doc.id, product, makerName);
   }
   const doc = await firestore.collection('creator_profiles').doc(creatorId).get();
   return doc.exists ? creatorPreview(doc.id, doc.data()) : null;

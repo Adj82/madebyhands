@@ -67,7 +67,7 @@ class BuyerTermsAndConditionsPage extends StatelessWidget {
                 _buildSection(
                   title: '6. Policy Updates & Contact',
                   content:
-                      'MadeByHands reserves the right to modify these terms as platform services evolve. Continued use of the app constitutes acceptance of any updated terms.',
+                      'MadeByHands reserves the right to modify these terms as platform services evolve. Continued use of the app constitutes acceptance of any updated terms. Questions about these terms can be sent to contact@madebyhands.shop.',
                 ),
               ],
             ),

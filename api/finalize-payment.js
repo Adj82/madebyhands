@@ -235,7 +235,7 @@ module.exports = async (req, res) => {
   } catch (error) {
     console.error('Razorpay Finalize Payment Error:', error.message || error);
     if (!capture || !paymentId || !credentials) {
-      return res.status(400).json({ error: 'Payment could not be verified. If money was debited, contact support with your payment ID.' });
+      return res.status(400).json({ error: 'Payment could not be verified. If money was debited, write to contact@madebyhands.shop with your payment ID.' });
     }
     try {
       if (admin) {
@@ -269,7 +269,7 @@ module.exports = async (req, res) => {
       });
     } catch (refundError) {
       console.error('Payment finalization and refund failed:', refundError.message || refundError);
-      return res.status(500).json({ error: `Your payment (${paymentId}) was received but the order could not be confirmed. Please contact support.` });
+      return res.status(500).json({ error: `Your payment (${paymentId}) was received but the order could not be confirmed. Please write to contact@madebyhands.shop.` });
     }
   }
 };

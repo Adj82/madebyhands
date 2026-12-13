@@ -151,10 +151,10 @@ class _PortfolioBannerState extends State<_PortfolioBanner> {
     try {
       await SharePlus.instance.share(
         ShareParams(
-          title: profile.name,
-          subject: 'Check out ${profile.name} on MadeByHands',
+          title: profile.displayName,
+          subject: 'Check out ${profile.displayName} on MadeByHands',
           text:
-              'Check out ${profile.name}\'s artisan studio on MadeByHands: $creatorLink',
+              'Check out ${profile.displayName}\'s artisan studio on MadeByHands: $creatorLink',
           sharePositionOrigin: renderBox == null
               ? null
               : renderBox.localToGlobal(Offset.zero) & renderBox.size,
@@ -498,7 +498,7 @@ class _StorefrontCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      profile.name,
+                      profile.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.montserrat(

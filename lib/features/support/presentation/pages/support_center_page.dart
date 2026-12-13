@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:madebyhands/core/constants/support_contact.dart';
 import 'package:madebyhands/core/error/failures.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
@@ -69,24 +70,33 @@ class _SupportCenterPageState extends State<SupportCenterPage> {
           }
           final tickets = snapshot.data!;
           if (tickets.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'No support tickets yet. Tap “Raise ticket” to get help.',
-                  textAlign: TextAlign.center,
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'No support tickets yet. Tap “Raise ticket” to get help.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    const _EmailUsLink(),
+                  ],
                 ),
               ),
             );
           }
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
-            itemCount: tickets.length,
+            itemCount: tickets.length + 1,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) => SupportTicketTile(
-              ticket: tickets[index],
-              onTap: () => _openConversation(tickets[index]),
-            ),
+            itemBuilder: (context, index) => index == tickets.length
+                ? const Center(child: _EmailUsLink())
+                : SupportTicketTile(
+                    ticket: tickets[index],
+                    onTap: () => _openConversation(tickets[index]),
+                  ),
           );
         },
       ),
@@ -547,6 +557,20 @@ class _SupportCenterPageState extends State<SupportCenterPage> {
 }
 
 enum _SupportTopic { product, order, general }
+
+/// "Prefer email?" line shown under the ticket list.
+class _EmailUsLink extends StatelessWidget {
+  const _EmailUsLink();
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: () => writeToSupport(context),
+      icon: const Icon(Icons.mail_outline, size: 18),
+      label: const Text('Prefer email? $supportEmail'),
+    );
+  }
+}
 
 class _SupportTopicTile extends StatelessWidget {
   final IconData icon;

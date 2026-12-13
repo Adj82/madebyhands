@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:madebyhands/core/utils/combine_latest.dart';
 import 'package:madebyhands/core/utils/resilient_query.dart';
 import 'package:madebyhands/features/buyer/domain/entities/buyer_order.dart';
 import 'package:madebyhands/features/buyer/domain/entities/buyer_product_notification.dart';
@@ -24,9 +25,33 @@ class FirestoreBuyerRepository implements BuyerRepository {
   Query<Map<String, dynamic>> get _liveProducts =>
       firestore.collection('products').where('isActive', isEqualTo: true);
 
+  /// Each creator's current public name (store name, else own name), by uid.
+  Stream<Map<String, String>> _creatorNames() => firestore
+      .collection('creator_profiles')
+      .snapshots()
+      .map((snapshot) {
+        final names = <String, String>{};
+        for (final document in snapshot.docs) {
+          final data = document.data();
+          final business = (data['businessName'] as String? ?? '').trim();
+          final own = (data['name'] as String? ?? '').trim();
+          final name = business.isNotEmpty ? business : own;
+          if (name.isNotEmpty) names[document.id] = name;
+        }
+        return names;
+      });
+
+  /// Listings carry the creator's name from the day they were added, which
+  /// goes stale when the store is renamed. The creator's live profile is the
+  /// source of truth, so shoppers always see the same name the creator set.
   @override
-  Stream<List<Product>> watchProducts() => _liveProducts.snapshots().map(
-    (snapshot) => snapshot.docs.map(_productFromDocument).toList(),
+  Stream<List<Product>> watchProducts() => combineWithExtra(
+    primary: _liveProducts.snapshots(),
+    extra: _creatorNames(),
+    initialExtra: const <String, String>{},
+    combine: (snapshot, names) => snapshot.docs
+        .map((doc) => _productFromDocument(doc, creatorNames: names))
+        .toList(),
   );
 
   @override
@@ -495,8 +520,9 @@ class FirestoreBuyerRepository implements BuyerRepository {
   }
 
   Product _productFromDocument(
-    QueryDocumentSnapshot<Map<String, dynamic>> document,
-  ) {
+    QueryDocumentSnapshot<Map<String, dynamic>> document, {
+    Map<String, String> creatorNames = const {},
+  }) {
     final data = document.data();
     final categories = List<String>.from(
       data['categories'] as List? ?? const [],
@@ -535,6 +561,7 @@ class FirestoreBuyerRepository implements BuyerRepository {
       id: document.id,
       name: data['name'] as String? ?? 'Handmade piece',
       artisan:
+          creatorNames[_creatorUid(data)] ??
           data['creatorName'] as String? ??
           data['artisan'] as String? ??
           data['sellerName'] as String? ??

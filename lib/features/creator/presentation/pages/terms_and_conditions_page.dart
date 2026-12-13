@@ -76,7 +76,7 @@ class TermsAndConditionsPage extends StatelessWidget {
                 _buildSection(
                   title: '5. Account Modifications & Re-Verification',
                   content:
-                      'Updating critical business details or profile credentials may require administrative re-verification to maintain platform integrity.',
+                      'Updating critical business details or profile credentials may require administrative re-verification to maintain platform integrity. Questions about these terms can be sent to contact@madebyhands.shop.',
                 ),
               ],
             ),

@@ -179,7 +179,7 @@ class RazorpayService {
     final signature = payment.signature;
     if (paymentId == null || orderId == null || signature == null) {
       throw const PaymentConfirmationException(
-        'Payment confirmation details are missing. If money was debited, contact support.',
+        'Payment confirmation details are missing. If money was debited, write to contact@madebyhands.shop.',
       );
     }
     for (var attempt = 0; attempt < 2; attempt++) {
@@ -218,7 +218,7 @@ class RazorpayService {
         throw PaymentConfirmationException(
           PaymentApi.errorMessage(
             error,
-            fallback: 'Order confirmation failed. Retry confirmation or contact support.',
+            fallback: 'Order confirmation failed. Retry confirmation or write to contact@madebyhands.shop.',
           ),
         );
       }

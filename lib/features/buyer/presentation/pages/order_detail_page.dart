@@ -949,7 +949,7 @@ class _StoppedOrderCard extends StatelessWidget {
                                 OrderStatus.rejected
                             ? 'Reason: ${order.rejectionReason}'
                             : order.rejectionReason!)
-                      : 'Please contact support if you need more information.',
+                      : 'Please write to contact@madebyhands.shop if you need more information.',
                 ),
                 const SizedBox(height: 8),
                 Text(

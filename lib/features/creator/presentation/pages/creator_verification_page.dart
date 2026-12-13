@@ -360,7 +360,7 @@ class _VerifiedDocumentsView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             const Text(
-              'To update these documents, please contact the MadeByHands team.',
+              'To update these documents, please write to contact@madebyhands.shop.',
               style: TextStyle(color: AppColors.mutedText, fontSize: 13),
             ),
           ],

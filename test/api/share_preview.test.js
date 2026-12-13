@@ -34,6 +34,11 @@ test('product preview has name, price, maker and first photo', () => {
   assert.equal(preview.path, '/p/vase1');
 });
 
+test("the creator's current store name wins over the one saved on the listing", () => {
+  const preview = productPreview('v', VASE, 'Renamed Studio');
+  assert.match(preview.description, /Handmade by Renamed Studio\./);
+});
+
 test('unpublished products and unverified creators get no preview', () => {
   assert.equal(productPreview('x', { ...VASE, isActive: false }), null);
   assert.equal(creatorPreview('c', { name: 'A', verificationStatus: 'In-Process' }), null);

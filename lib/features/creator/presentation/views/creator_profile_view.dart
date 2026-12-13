@@ -167,7 +167,7 @@ class _CreatorProfileViewState extends State<CreatorProfileView> {
           ),
           const SizedBox(height: 12),
           Text(
-            profile.name,
+            profile.displayName,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 20,

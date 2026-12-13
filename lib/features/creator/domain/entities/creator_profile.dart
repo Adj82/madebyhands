@@ -41,6 +41,15 @@ class CreatorProfile {
     this.idCard = '',
   });
 
+  /// What shoppers see as this creator's name: the store name when one is
+  /// set, otherwise the creator's own name. Use this wherever the creator's
+  /// name is shown so both sides always agree.
+  String get displayName => businessName.trim().isNotEmpty
+      ? businessName.trim()
+      : name.trim().isNotEmpty
+      ? name.trim()
+      : 'MadeByHands creator';
+
   bool get isVerified => verificationStatus == 'Verified';
   bool get isUnderReview => verificationStatus == 'In-Process';
   bool get isVerificationRejected => verificationStatus == 'Rejected';

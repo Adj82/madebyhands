@@ -257,7 +257,7 @@ class _SuspendedScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Please contact MadeByHands support if you believe this is a mistake.',
+                  'Please write to contact@madebyhands.shop if you believe this is a mistake.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: AppColors.mutedText),
                 ),
