@@ -92,6 +92,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> agree(WidgetTester tester) async {
+    final box = find.byType(CheckboxListTile);
+    await tester.ensureVisible(box);
+    await tester.pumpAndSettle();
+    await tester.tap(box);
+    await tester.pumpAndSettle();
+  }
+
+  const mustAgree = 'Please agree to the Terms and Conditions to continue.';
+
   const missing =
       'Please add both a recent photo of you and a photo of your PAN card / government ID.';
 
@@ -103,6 +113,7 @@ void main() {
     expect(find.text('PAN card / government ID *'), findsOneWidget);
     expect(find.textContaining('Optional'), findsNothing);
 
+    await agree(tester);
     await submit(tester);
 
     expect(find.text(missing), findsOneWidget);
@@ -112,6 +123,7 @@ void main() {
   testWidgets('the photo of you is still required', (tester) async {
     await open(tester, _profile(idCard: 'https://example.invalid/id.jpg'));
 
+    await agree(tester);
     await submit(tester);
 
     expect(find.text(missing), findsOneWidget);
@@ -127,13 +139,36 @@ void main() {
       ),
     );
 
+    await agree(tester);
     await submit(tester);
 
     expect(find.text(missing), findsNothing);
+    expect(find.text(mustAgree), findsNothing);
     expect(repository.submissions, hasLength(1));
     expect(
       repository.submissions.single.idCard,
       'https://example.invalid/id.jpg',
     );
+  });
+
+  testWidgets('cannot submit until the terms are agreed to', (tester) async {
+    await open(
+      tester,
+      _profile(
+        photo: 'https://example.invalid/me.jpg',
+        idCard: 'https://example.invalid/id.jpg',
+      ),
+    );
+
+    await submit(tester);
+
+    expect(find.text(mustAgree), findsOneWidget);
+    expect(repository.submissions, isEmpty);
+
+    await agree(tester);
+    expect(find.text(mustAgree), findsNothing);
+
+    await submit(tester);
+    expect(repository.submissions, hasLength(1));
   });
 }

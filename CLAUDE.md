@@ -131,6 +131,10 @@ Client (`--dart-define`): `PAYMENT_API_BASE_URL` (required for Android/iOS; web 
 
 Use Razorpay **test** credentials until checkout and verification have been exercised end to end.
 
+## Terms and Conditions
+
+The approved terms live in `lib/core/legal/terms_text.dart` (wording must match the signed-off document) and are shown by `TermsDocument` on both the buyer and creator Terms pages. Facts the text quotes (version, effective date, notice address, grievance officer phone) are in `lib/core/legal/legal_info.dart`; an empty value drops its line instead of showing a blank. Creators must tick "I agree" before submitting verification (`termsAcceptedVersion`/`termsAcceptedAt` are saved on `creator_verifications`); the role-selection page tells new users that continuing means they are 18+ and accept the terms.
+
 ## Tests
 
 `test/` holds the Flutter test files and does not initialize Firebase. Widget tests that render the home screens register `FakeStoryRepository` (`test/helpers/`) in `setUp` and `serviceLocator.reset` in `tearDown`. Widget tests inject `MockBuyerRepository` (`lib/features/buyer/data/mock_buyer_repository.dart`) and call `SharedPreferences.setMockInitialValues({})` in `setUp`. Keep new tests off live Firebase by depending on repository interfaces.

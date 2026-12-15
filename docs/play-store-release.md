@@ -52,6 +52,13 @@ the number after `+` must increase each time.
 
 ## 5. Play Console
 
+- **Terms and Conditions (before publishing)**: the full terms are in the app
+  (`lib/core/legal/terms_text.dart`). Fill in the three blanks in
+  `lib/core/legal/legal_info.dart` first: `termsEffectiveDate`,
+  `noticeAddress` and `grievanceOfficerPhone`. While they are empty the Terms
+  page simply leaves those lines out. Change `termsVersion` (and the text)
+  together whenever the terms change; section 19.2 asks for 15 days' notice of
+  changes that affect money, listings or rights.
 - **Data safety**: the app collects name, email, phone, address and photos
   (account and orders), identity documents and payout details (creators),
   purchase history, device push token, an anonymous random install id (visit

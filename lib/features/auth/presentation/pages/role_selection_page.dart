@@ -6,6 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/auth/domain/entities/user_entity.dart';
 import 'package:madebyhands/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:madebyhands/features/buyer/presentation/pages/buyer_privacy_policy_page.dart';
+import 'package:madebyhands/features/buyer/presentation/pages/buyer_terms_and_conditions_page.dart';
 
 class RoleSelectionPage extends StatefulWidget {
   final UserEntity tempUser;
@@ -158,7 +160,11 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
                   onPressed: () => _submit('creator'),
                 ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.1),
 
-                const SizedBox(height: 40),
+                const SizedBox(height: 28),
+
+                const _LegalNotice(),
+
+                const SizedBox(height: 20),
 
                 Center(
                   child: Text(
@@ -176,6 +182,63 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Choosing a role creates the account, so this is where people agree to the
+/// terms (and confirm they are 18 or older, as the terms require).
+class _LegalNotice extends StatelessWidget {
+  const _LegalNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = GoogleFonts.montserrat(
+      fontSize: 12,
+      color: AppColors.mutedText,
+      height: 1.5,
+    );
+    final linkStyle = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+      minimumSize: const Size(0, 32),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: GoogleFonts.montserrat(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    return Column(
+      children: [
+        Text(
+          'By continuing, you confirm you are 18 or older and you agree to our Terms and Conditions and Privacy Policy.',
+          textAlign: TextAlign.center,
+          style: style,
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            TextButton(
+              style: linkStyle,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const BuyerTermsAndConditionsPage(),
+                ),
+              ),
+              child: const Text('Terms and Conditions'),
+            ),
+            TextButton(
+              style: linkStyle,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const BuyerPrivacyPolicyPage(),
+                ),
+              ),
+              child: const Text('Privacy Policy'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

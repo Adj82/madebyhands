@@ -99,7 +99,8 @@ class BuyerProductNotification {
       final reason = (orderRejectionReason ?? '').trim();
       final reasonText = reason.isEmpty ? '' : ' Reason: $reason.';
       return 'Order #$orderId was rejected by the creator.$reasonText '
-          'You will be refunded in full within 5 days.';
+          'You will be refunded in full, and the money reaches your account '
+          'within 5 to 7 working days.';
     }
     if (bucket == OrderStatus.delivered) {
       return 'Order #$orderId has been delivered.';

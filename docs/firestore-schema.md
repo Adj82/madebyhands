@@ -38,7 +38,9 @@ removed, but nothing reads it.
 
 ## Verification documents — `creator_verifications/{uid}` (private)
 
-`uid`, `businessName`, `address`, `latestPhoto`, `idCard`, `submittedAt`.
+`uid`, `businessName`, `address`, `latestPhoto`, `idCard`, `submittedAt`,
+`termsAcceptedVersion`, `termsAcceptedAt` (written when the creator ticks "I
+agree" to the Terms and Conditions before submitting; terms section 4.9).
 Readable by the creator and admins only. Older profiles kept these fields on
 the public profile; the admin review screen falls back to them.
 

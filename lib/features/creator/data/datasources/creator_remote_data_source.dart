@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:madebyhands/core/legal/legal_info.dart';
 import 'package:madebyhands/core/services/notification_messaging_service.dart';
 import 'package:madebyhands/features/creator/data/models/creator_bank_account_model.dart';
 import 'package:madebyhands/features/creator/data/models/creator_notification_model.dart';
@@ -240,6 +241,9 @@ class CreatorRemoteDataSourceImpl implements CreatorRemoteDataSource {
       'latestPhoto': documents.latestPhoto,
       'idCard': documents.idCard,
       'submittedAt': FieldValue.serverTimestamp(),
+      // The creator ticked "I agree" to submit (terms section 4.9).
+      'termsAcceptedVersion': termsVersion,
+      'termsAcceptedAt': FieldValue.serverTimestamp(),
     });
     batch.set(_profiles.doc(uid), {
       'verificationStatus': 'In-Process',

@@ -8,6 +8,7 @@ import 'package:madebyhands/core/theme/app_theme.dart';
 import 'package:madebyhands/features/creator/domain/entities/creator_profile.dart';
 import 'package:madebyhands/features/creator/domain/repositories/creator_repository.dart';
 import 'package:madebyhands/features/creator/presentation/bloc/creator_bloc.dart';
+import 'package:madebyhands/features/creator/presentation/pages/terms_and_conditions_page.dart';
 import 'package:madebyhands/init_dependencies.dart';
 
 class CreatorVerificationPage extends StatefulWidget {
@@ -29,6 +30,8 @@ class _CreatorVerificationPageState extends State<CreatorVerificationPage> {
   late String _existingPhotoUrl = widget.profile.latestPhoto;
   late String _existingIdCardUrl = widget.profile.idCard;
   bool _documentsMissing = false;
+  bool _termsAccepted = false;
+  bool _termsMissing = false;
 
   @override
   void initState() {
@@ -85,8 +88,15 @@ class _CreatorVerificationPageState extends State<CreatorVerificationPage> {
     FocusScope.of(context).unfocus();
     final hasPhoto = _latestPhotoFile != null || _existingPhotoUrl.isNotEmpty;
     final hasIdCard = _idCardFile != null || _existingIdCardUrl.isNotEmpty;
-    setState(() => _documentsMissing = !hasPhoto || !hasIdCard);
-    if (!_formKey.currentState!.validate() || _documentsMissing) return;
+    setState(() {
+      _documentsMissing = !hasPhoto || !hasIdCard;
+      _termsMissing = !_termsAccepted;
+    });
+    if (!_formKey.currentState!.validate() ||
+        _documentsMissing ||
+        _termsMissing) {
+      return;
+    }
     context.read<CreatorBloc>().add(
       CreatorSubmitVerification(
         uid: widget.profile.uid,
@@ -266,7 +276,42 @@ class _CreatorVerificationPageState extends State<CreatorVerificationPage> {
                           style: TextStyle(color: Colors.red, fontSize: 12),
                         ),
                       ),
-                    const SizedBox(height: 40),
+                    const SizedBox(height: 24),
+                    CheckboxListTile(
+                      value: _termsAccepted,
+                      onChanged: submitting
+                          ? null
+                          : (value) => setState(() {
+                              _termsAccepted = value ?? false;
+                              if (_termsAccepted) _termsMissing = false;
+                            }),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'I have read and agree to the MadeByHands Terms and Conditions, including the creator rules in section 4.',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const TermsAndConditionsPage(),
+                          ),
+                        ),
+                        child: const Text('Read the Terms and Conditions'),
+                      ),
+                    ),
+                    if (_termsMissing)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Please agree to the Terms and Conditions to continue.',
+                          style: TextStyle(color: Colors.red, fontSize: 12),
+                        ),
+                      ),
+                    const SizedBox(height: 24),
                     FilledButton(
                       onPressed: submitting ? null : _submit,
                       child: submitting
