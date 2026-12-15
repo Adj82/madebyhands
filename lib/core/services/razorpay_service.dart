@@ -146,7 +146,7 @@ class RazorpayService {
       'name': 'MadeByHands',
       'description': description,
       if (prefill.isNotEmpty) 'prefill': prefill,
-      'theme': {'color': '#6B7E43'},
+      'theme': {'color': '#EF7790'},
     };
 
     if (kIsWeb) {

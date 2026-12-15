@@ -67,9 +67,9 @@ class AppTheme {
         fontWeight: FontWeight.bold,
       ),
     ),
-    navigationBarTheme: const NavigationBarThemeData(
-      backgroundColor: Color(0xFFFCF0DE),
-      indicatorColor: Color(0xFFDDE5CA),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppColors.background,
+      indicatorColor: AppColors.primary.withValues(alpha: 0.2),
     ),
     cardTheme: CardThemeData(
       color: AppColors.surface,

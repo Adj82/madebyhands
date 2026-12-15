@@ -759,7 +759,7 @@ class FirestoreBuyerRepository implements BuyerRepository {
     if (value.contains('home') ||
         value.contains('decor') ||
         value.contains('décor')) {
-      return (0xFFB8C99D, Icons.chair_outlined);
+      return (0xFFF0A7B6, Icons.chair_outlined);
     }
     if (value.contains('paper') || value.contains('book')) {
       return (0xFFEAD9C6, Icons.menu_book_outlined);

@@ -131,7 +131,7 @@ class _ProductTile extends StatelessWidget {
                 child: product.images.isNotEmpty
                     ? Image.network(
                         product.images.first,
-                        fit: BoxFit.cover,
+                        fit: BoxFit.contain,
                         cacheWidth: 480,
                         errorBuilder: (_, _, _) =>
                             const Icon(Icons.broken_image, color: Colors.grey),

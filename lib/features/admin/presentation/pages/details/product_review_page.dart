@@ -152,7 +152,13 @@ class ProductReviewPage extends StatelessWidget {
       child: product.images.isNotEmpty
           ? PageView.builder(
               itemCount: product.images.length,
-              itemBuilder: (context, i) => Image.network(product.images[i], fit: BoxFit.cover, errorBuilder: (c, e, s) => const Icon(Icons.broken_image)),
+              // Whole picture, never cropped: the reviewer needs to see all of it.
+              itemBuilder: (context, i) => Image.network(
+                product.images[i],
+                fit: BoxFit.contain,
+                cacheWidth: 1200,
+                errorBuilder: (c, e, s) => const Icon(Icons.broken_image),
+              ),
             )
           : const Icon(Icons.image, size: 100, color: Colors.grey),
     );

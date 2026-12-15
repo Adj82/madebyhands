@@ -87,7 +87,7 @@ const mockProducts = <Product>[
         'A cheerful wooden toy finished with child-safe, water-based colours by local craftspeople.',
     price: 699,
     rating: 4.7,
-    color: Color(0xFFB8C99D),
+    color: Color(0xFFF0A7B6),
     icon: Icons.toys_outlined,
     creatorUid: 'creator-karigar',
     stock: 5,

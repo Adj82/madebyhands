@@ -77,6 +77,8 @@ class _MyAppState extends State<MyApp> {
       builder: (_, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'MadeByHands',
+        // The browser tints its status and navigation bars with this colour.
+        color: AppColors.background,
         theme: AppTheme.lightThemeMode,
         scaffoldMessengerKey: _messengerKey,
         navigatorKey: _navigatorKey,
