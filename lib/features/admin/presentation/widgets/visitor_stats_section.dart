@@ -99,7 +99,7 @@ class _VisitorStatsSectionState extends State<VisitorStatsSection> {
                       title: 'Visitors today (${stats.newToday} new)',
                       value: '${stats.today}',
                       icon: Icons.today,
-                      color: Colors.teal,
+                      color: AppColors.accent,
                     ),
                     AdminStatCard(
                       title: 'Visitors, last 7 days',

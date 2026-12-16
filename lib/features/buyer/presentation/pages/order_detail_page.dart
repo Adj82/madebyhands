@@ -796,7 +796,7 @@ class _TrackingCard extends StatelessWidget {
               _TrackingRow(label: 'Carrier', value: order.carrierName!),
             if (_hasValue(order.consignmentNumber))
               _TrackingRow(
-                label: 'Consignment number',
+                label: 'Tracking ID',
                 value: order.consignmentNumber!,
                 trailing: IconButton(
                   tooltip: 'Copy tracking number',

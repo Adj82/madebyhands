@@ -85,7 +85,7 @@ class _AdminManagementPageState extends State<AdminManagementPage> {
                   ? const Color(0xFFB8860B)
                   : admin.isSuperAdmin
                   ? AppColors.primary
-                  : Colors.teal.shade700;
+                  : AppColors.accent;
 
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),

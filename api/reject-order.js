@@ -71,6 +71,12 @@ module.exports = async (req, res) => {
       if (status === 'rejected' || status === 'cancelled') {
         return { order, alreadyRejected: true };
       }
+      // Accepting is final for creators; only an admin can step in after that.
+      if (!isAdmin && status !== 'placed') {
+        const error = new Error('You cannot reject an order after confirming it');
+        error.statusCode = 409;
+        throw error;
+      }
       if (!REJECTABLE_STATUSES.includes(status)) {
         const error = new Error('Orders can only be rejected before they are dispatched');
         error.statusCode = 409;

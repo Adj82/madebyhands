@@ -76,7 +76,11 @@ final _profile = CreatorProfile(
 void main() {
   late _FakeCreatorRepository repository;
 
-  Future<void> openOrder(WidgetTester tester, String status) async {
+  Future<void> openOrder(
+    WidgetTester tester,
+    String status, {
+    String tab = 'Active',
+  }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -97,7 +101,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     // Out-for-delivery orders sit under the "Active" tab.
-    await tester.tap(find.textContaining('Active'));
+    await tester.tap(find.textContaining('$tab ('));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Suhani').first);
     await tester.pumpAndSettle();
@@ -231,11 +235,11 @@ void main() {
       await tester.tap(find.text('Mark as In-Transit'));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Consignment / Reference Number *'),
+        find.widgetWithText(TextFormField, 'Tracking ID *'),
         'SP123456789IN',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Confirm Consignment Number *'),
+        find.widgetWithText(TextFormField, 'Confirm Tracking ID *'),
         'SP123456789IN',
       );
       await tester.tap(find.text('Select Courier Partner'));
@@ -277,6 +281,41 @@ void main() {
       expect(repository.updates, hasLength(1));
       expect(repository.updates.single.status, 'In-Transit');
       expect(repository.updates.single.photos, 1);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('accepting is final', () {
+    testWidgets('a confirmed order cannot be rejected any more', (tester) async {
+      await openOrder(tester, 'confirmed');
+
+      expect(find.text('Reject Order'), findsNothing);
+      expect(find.text('Mark as Processing'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('accepting asks first and warns it cannot be undone', (
+      tester,
+    ) async {
+      await openOrder(tester, 'placed', tab: 'New');
+      // The detail sheet offers both buttons for a new order.
+      expect(find.text('Reject Order'), findsOneWidget);
+
+      await tester.tap(find.text('Mark as Confirmed'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('you cannot reject it'), findsOneWidget);
+      expect(repository.updates, isEmpty);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(repository.updates, isEmpty);
+
+      await tester.tap(find.text('Mark as Confirmed'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yes, accept'));
+      await tester.pumpAndSettle();
+      expect(repository.updates, hasLength(1));
+      expect(repository.updates.single.status, 'Confirmed');
       expect(tester.takeException(), isNull);
     });
   });

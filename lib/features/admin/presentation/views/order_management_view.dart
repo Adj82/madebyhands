@@ -563,7 +563,7 @@ class _OrderTileState extends State<_OrderTile> {
           if (refund != null) _infoLine('Refund', refund.toUpperCase(), isError: refund == 'failed'),
           if ((order.carrierName ?? '').isNotEmpty) _infoLine('Carrier', order.carrierName!),
           if ((order.consignmentNumber ?? '').isNotEmpty)
-            _infoLine('Consignment #', order.consignmentNumber!),
+            _infoLine('Tracking ID', order.consignmentNumber!),
           if (order.trackingUri != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),

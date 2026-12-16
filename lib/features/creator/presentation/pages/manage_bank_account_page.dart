@@ -209,7 +209,7 @@ class _ManageBankAccountPageState extends State<ManageBankAccountPage> {
                             'Your bank account details are securely stored and strictly used by Admin for order payouts.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF2D3128),
+                              color: Color(0xFF3D000E),
                               height: 1.4,
                             ),
                           ),
@@ -457,7 +457,7 @@ class _ManageBankAccountPageState extends State<ManageBankAccountPage> {
         style: const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF2D3128),
+          color: Color(0xFF3D000E),
         ),
       ),
     );

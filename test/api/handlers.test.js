@@ -200,6 +200,16 @@ test('creator rejection restores stock and refunds the buyer share', async () =>
   assert.equal(refunds.length, 1);
 });
 
+test('a creator cannot reject an order after confirming it', async () => {
+  const placed = await call(finalizePayment, finalizeBody);
+  const orderId = placed.body.order_ids[0];
+  store.set(`orders/${orderId}`, { ...store.get(`orders/${orderId}`), status: 'Confirmed' });
+  currentUser = { uid: 'creator-1' };
+  const result = await call(rejectOrder, { orderId });
+  assert.equal(result.status, 409);
+  assert.equal(store.get(`orders/${orderId}`).status, 'Confirmed');
+});
+
 test('orders cannot be rejected after dispatch', async () => {
   const placed = await call(finalizePayment, finalizeBody);
   const orderId = placed.body.order_ids[0];

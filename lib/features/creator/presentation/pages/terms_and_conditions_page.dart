@@ -36,7 +36,7 @@ class TermsAndConditionsPage extends StatelessWidget {
             ),
             child: const TermsDocument(
               headingColor: Color(0xFF8B261D),
-              bodyColor: Color(0xFF2D3128),
+              bodyColor: Color(0xFF3D000E),
               mutedColor: Color(0xFF8A8F82),
             ),
           ),

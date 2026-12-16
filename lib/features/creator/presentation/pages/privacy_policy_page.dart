@@ -101,7 +101,7 @@ class PrivacyPolicyPage extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13,
               height: 1.5,
-              color: Color(0xFF2D3128),
+              color: Color(0xFF3D000E),
             ),
           ),
         ],

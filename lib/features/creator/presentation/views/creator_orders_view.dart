@@ -138,6 +138,41 @@ class _OrderList extends StatelessWidget {
   }
 }
 
+/// Accepting is final: after it the creator can no longer reject the order
+/// (and refund the buyer), so they must agree to that first.
+Future<bool> _confirmAccept(BuildContext context, CreatorOrder order) async {
+  final accepted = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: const Color(0xFFFAF6EE),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(
+        'Accept order #${order.shortId}?',
+        style: const TextStyle(color: Color(0xFF8B261D)),
+      ),
+      content: const Text(
+        'Once you accept this order you cannot reject it. Please accept only '
+        'if you can make and ship it. The buyer will be told it is confirmed.',
+        style: TextStyle(fontSize: 13, color: AppColors.mutedText),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF8B261D),
+          ),
+          child: const Text('Yes, accept'),
+        ),
+      ],
+    ),
+  );
+  return accepted == true;
+}
+
 /// Confirms with the creator, then rejects through the payment API which
 /// refunds the buyer.
 Future<bool> _rejectOrder(BuildContext context, CreatorOrder order) async {
@@ -313,12 +348,18 @@ class _OrderCard extends StatelessWidget {
                         child: FilledButton(
                           onPressed: busy
                               ? null
-                              : () => context.read<CreatorBloc>().add(
-                                  CreatorUpdateOrderStatus(
-                                    orderId: order.id,
-                                    status: OrderStatus.confirmed,
-                                  ),
-                                ),
+                              : () async {
+                                  final bloc = context.read<CreatorBloc>();
+                                  if (!await _confirmAccept(context, order)) {
+                                    return;
+                                  }
+                                  bloc.add(
+                                    CreatorUpdateOrderStatus(
+                                      orderId: order.id,
+                                      status: OrderStatus.confirmed,
+                                    ),
+                                  );
+                                },
                           style: FilledButton.styleFrom(
                             backgroundColor: const Color(0xFF8B261D),
                           ),
@@ -540,7 +581,7 @@ class _OrderDetailSheet extends StatelessWidget {
                     if (order.carrierName != null)
                       _infoRow('Carrier', order.carrierName!),
                     if (order.consignmentNumber != null)
-                      _infoRow('Consignment #', order.consignmentNumber!),
+                      _infoRow('Tracking ID', order.consignmentNumber!),
                     if (order.dispatchPhotos.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       const Text(
@@ -595,23 +636,26 @@ class _OrderDetailSheet extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        final rejected = await _rejectOrder(context, order);
-                        if (rejected && context.mounted) {
-                          Navigator.pop(context);
-                        }
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
-                        side: const BorderSide(color: Colors.red),
+                  // Only a new order can be rejected; accepting is final.
+                  if (OrderStatus.isNew(order.status))
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          final rejected = await _rejectOrder(context, order);
+                          if (rejected && context.mounted) {
+                            Navigator.pop(context);
+                          }
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.red,
+                          side: const BorderSide(color: Colors.red),
+                        ),
+                        child: const Text('Reject Order'),
                       ),
-                      child: const Text('Reject Order'),
                     ),
-                  ),
                   if (canAdvance) ...[
-                    const SizedBox(width: 12),
+                    if (OrderStatus.isNew(order.status))
+                      const SizedBox(width: 12),
                     Expanded(
                       child: FilledButton(
                         onPressed: () => _advanceStatus(context, nextStatus),
@@ -635,7 +679,22 @@ class _OrderDetailSheet extends StatelessWidget {
     );
   }
 
-  void _advanceStatus(BuildContext context, String nextStatus) {
+  Future<void> _advanceStatus(BuildContext context, String nextStatus) async {
+    if (OrderStatus.normalize(nextStatus) == OrderStatus.confirmed) {
+      final bloc = context.read<CreatorBloc>();
+      final navigator = Navigator.of(context);
+      if (!await _confirmAccept(context, order)) return;
+      bloc.add(
+        CreatorUpdateOrderStatus(
+          orderId: order.id,
+          status: nextStatus,
+          consignmentNumber: order.consignmentNumber,
+          carrierName: order.carrierName,
+        ),
+      );
+      navigator.pop();
+      return;
+    }
     if (nextStatus == 'In-Transit') {
       _showConsignmentDialog(context);
     } else if (OrderStatus.isDelivered(nextStatus)) {
@@ -775,7 +834,7 @@ class _OrderDetailSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Please enter consignment details, select a courier partner and add photos of the packed item to move this order to In-Transit.',
+                    'Please enter the tracking ID, select a courier partner and add photos of the packed item to move this order to In-Transit.',
                     style: TextStyle(fontSize: 12, color: AppColors.mutedText),
                   ),
                   const SizedBox(height: 14),
@@ -783,7 +842,7 @@ class _OrderDetailSheet extends StatelessWidget {
                     controller: consignmentController,
                     autofocus: true,
                     decoration: const InputDecoration(
-                      labelText: 'Consignment / Reference Number *',
+                      labelText: 'Tracking ID *',
                       hintText: 'e.g. SP123456789IN',
                       border: OutlineInputBorder(),
                       isDense: true,
@@ -795,7 +854,7 @@ class _OrderDetailSheet extends StatelessWidget {
                     validator: (v) {
                       final trimmed = v?.trim() ?? '';
                       if (trimmed.isEmpty) {
-                        return 'Consignment number is required.';
+                        return 'Tracking ID is required.';
                       }
                       return null;
                     },
@@ -804,8 +863,8 @@ class _OrderDetailSheet extends StatelessWidget {
                   TextFormField(
                     controller: confirmConsignmentController,
                     decoration: const InputDecoration(
-                      labelText: 'Confirm Consignment Number *',
-                      hintText: 'Re-enter consignment number',
+                      labelText: 'Confirm Tracking ID *',
+                      hintText: 'Re-enter tracking ID',
                       border: OutlineInputBorder(),
                       isDense: true,
                       contentPadding: EdgeInsets.symmetric(
@@ -816,10 +875,10 @@ class _OrderDetailSheet extends StatelessWidget {
                     validator: (v) {
                       final trimmed = v?.trim() ?? '';
                       if (trimmed.isEmpty) {
-                        return 'Please confirm consignment number.';
+                        return 'Please confirm the tracking ID.';
                       }
                       if (trimmed != consignmentController.text.trim()) {
-                        return 'Consignment numbers do not match.';
+                        return 'Tracking IDs do not match.';
                       }
                       return null;
                     },
