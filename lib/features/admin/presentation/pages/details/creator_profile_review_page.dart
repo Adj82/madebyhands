@@ -68,15 +68,18 @@ class CreatorProfileReviewPage extends StatelessWidget {
                           padding: const EdgeInsets.only(right: 12),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(15),
-                            child: Image.network(
-                              profile.portfolio[i],
-                              width: 150,
-                              height: 150,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
+                            child: ColoredBox(
+                              color: AppColors.outline,
+                              child: Image.network(
+                                profile.portfolio[i],
                                 width: 150,
-                                color: AppColors.outline,
-                                child: const Icon(Icons.broken_image_outlined),
+                                height: 150,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => const SizedBox(
+                                  width: 150,
+                                  height: 150,
+                                  child: Icon(Icons.broken_image_outlined),
+                                ),
                               ),
                             ),
                           ),
@@ -259,7 +262,7 @@ class _CreatorProductTile extends StatelessWidget {
                 child: product.images.isNotEmpty
                     ? Image.network(
                         product.images.first,
-                        fit: BoxFit.cover,
+                        fit: BoxFit.contain,
                         cacheWidth: 400,
                         errorBuilder: (_, _, _) =>
                             const Icon(Icons.broken_image, color: Colors.grey),
