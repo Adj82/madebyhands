@@ -25,20 +25,22 @@ class FirestoreBuyerRepository implements BuyerRepository {
   Query<Map<String, dynamic>> get _liveProducts =>
       firestore.collection('products').where('isActive', isEqualTo: true);
 
-  /// Each creator's current public name (store name, else own name), by uid.
-  Stream<Map<String, String>> _creatorNames() => firestore
-      .collection('creator_profiles')
-      .snapshots()
-      .map((snapshot) {
-        final names = <String, String>{};
+  /// Each creator's current public name (store name, else own name) and
+  /// profile photo, by uid.
+  Stream<Map<String, ({String name, String photo})>> _creatorNames() =>
+      firestore.collection('creator_profiles').snapshots().map((snapshot) {
+        final creators = <String, ({String name, String photo})>{};
         for (final document in snapshot.docs) {
           final data = document.data();
           final business = (data['businessName'] as String? ?? '').trim();
           final own = (data['name'] as String? ?? '').trim();
           final name = business.isNotEmpty ? business : own;
-          if (name.isNotEmpty) names[document.id] = name;
+          final photo = (data['profileImage'] as String? ?? '').trim();
+          if (name.isNotEmpty || photo.isNotEmpty) {
+            creators[document.id] = (name: name, photo: photo);
+          }
         }
-        return names;
+        return creators;
       });
 
   /// Listings carry the creator's name from the day they were added, which
@@ -48,7 +50,7 @@ class FirestoreBuyerRepository implements BuyerRepository {
   Stream<List<Product>> watchProducts() => combineWithExtra(
     primary: _liveProducts.snapshots(),
     extra: _creatorNames(),
-    initialExtra: const <String, String>{},
+    initialExtra: const <String, ({String name, String photo})>{},
     combine: (snapshot, names) => snapshot.docs
         .map((doc) => _productFromDocument(doc, creatorNames: names))
         .toList(),
@@ -519,9 +521,12 @@ class FirestoreBuyerRepository implements BuyerRepository {
     }, SetOptions(merge: true));
   }
 
+  static String? _nonEmpty(String? value) =>
+      value == null || value.isEmpty ? null : value;
+
   Product _productFromDocument(
     QueryDocumentSnapshot<Map<String, dynamic>> document, {
-    Map<String, String> creatorNames = const {},
+    Map<String, ({String name, String photo})> creatorNames = const {},
   }) {
     final data = document.data();
     final categories = List<String>.from(
@@ -560,8 +565,9 @@ class FirestoreBuyerRepository implements BuyerRepository {
     return Product(
       id: document.id,
       name: data['name'] as String? ?? 'Handmade piece',
+      artisanPhoto: creatorNames[_creatorUid(data)]?.photo ?? '',
       artisan:
-          creatorNames[_creatorUid(data)] ??
+          _nonEmpty(creatorNames[_creatorUid(data)]?.name) ??
           data['creatorName'] as String? ??
           data['artisan'] as String? ??
           data['sellerName'] as String? ??

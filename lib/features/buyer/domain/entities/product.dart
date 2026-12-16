@@ -4,6 +4,9 @@ class Product {
   final String id;
   final String name;
   final String artisan;
+
+  /// The creator's profile photo (empty when they have none).
+  final String artisanPhoto;
   final String category;
   final String description;
   final int price;
@@ -33,6 +36,7 @@ class Product {
     required this.id,
     required this.name,
     required this.artisan,
+    this.artisanPhoto = '',
     required this.category,
     required this.description,
     required this.price,

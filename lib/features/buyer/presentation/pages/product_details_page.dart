@@ -248,19 +248,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: const BoxDecoration(
-                        color: BuyerColors.blush,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.person_rounded,
-                        size: 22,
-                        color: BuyerColors.maroon,
-                      ),
-                    ),
+                    _ArtisanAvatar(photoUrl: product.artisanPhoto),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -1105,6 +1093,40 @@ class _ProductGalleryState extends State<_ProductGallery> {
                 ],
               ),
       ),
+    );
+  }
+}
+
+/// The creator's profile photo; falls back to a person icon when they have
+/// none or it cannot be loaded.
+class _ArtisanAvatar extends StatelessWidget {
+  final String photoUrl;
+
+  const _ArtisanAvatar({required this.photoUrl});
+
+  @override
+  Widget build(BuildContext context) {
+    const fallback = Icon(
+      Icons.person_rounded,
+      size: 22,
+      color: BuyerColors.maroon,
+    );
+    return Container(
+      width: 38,
+      height: 38,
+      clipBehavior: Clip.antiAlias,
+      decoration: const BoxDecoration(
+        color: BuyerColors.blush,
+        shape: BoxShape.circle,
+      ),
+      child: photoUrl.isEmpty
+          ? fallback
+          : Image.network(
+              photoUrl,
+              fit: BoxFit.cover,
+              cacheWidth: 120,
+              errorBuilder: (_, _, _) => fallback,
+            ),
     );
   }
 }
